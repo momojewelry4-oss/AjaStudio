@@ -1,0 +1,7 @@
+AJÁ STUDIO — IMÁGENES PARA LA WEB
+
+1. Descomprime esta carpeta dentro de tu proyecto Vite.
+2. Debe quedar en: aja-studio/public/images/
+3. Los archivos se usan desde React con rutas como /images/garfield.webp
+
+Las fotografías se extrajeron del catálogo PDF compartido en esta conversación.
