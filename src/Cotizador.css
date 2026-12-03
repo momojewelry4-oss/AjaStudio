@@ -548,13 +548,61 @@
   color: #6b5f58;
   font-weight: 500;
 }
-/* Botón de enviar pedido: mismo estilo que "Agregar al carrito" */
-.pedido-datos .cotizador-agregar {
-  margin-top: 8px;
-}
 
 .cotizador-agregar:disabled {
   opacity: .6;
   cursor: wait;
   transform: none;
+}
+/* DATOS DEL CLIENTE Y BOTÓN DE ENVÍO */
+.carrito-panel .carrito-total .pedido-datos {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #eae4d7;
+  text-align: left;
+}
+
+.pedido-datos .eyebrow {
+  margin: 0 0 4px;
+}
+
+.pedido-datos input {
+  width: 100%;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid #e3dccb;
+  border-radius: 30px;
+  background: #fffdf6;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.pedido-datos input::placeholder {
+  color: var(--muted);
+}
+
+.pedido-datos input:focus {
+  outline: none;
+  border-color: var(--burgundy);
+  box-shadow: 0 0 0 3px #733c4318;
+}
+
+.pedido-datos .cotizador-agregar {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.pedido-datos .pedido-estado {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--burgundy);
 }
