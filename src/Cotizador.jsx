@@ -63,10 +63,13 @@ const esTallaUnica = (tipo, subcategoria) =>
 // WHATSAPP: número con indicativo de país, sin + ni espacios.
 //   ¡CAMBIA ESTE NÚMERO POR EL TUYO ANTES DE PUBLICAR!
 // CLOUDINARY: donde se guardan las fotos que sube el cliente.
+// SHEETS_URL: dirección de tu Google Apps Script (termina en /exec).
+//   Ahí se guarda cada pedido en tu hoja de cálculo.
 // ─────────────────────────────────────────────
 const WHATSAPP = '573202651103';
 const CLOUDINARY_CLOUD = 'h1zf8njp';
 const CLOUDINARY_PRESET = 'wfapi1pq';
+const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyUgCgpTFQCg6hOeSTioFLHsIbyYtfKmt6zcz5-IUoGQtp03_aHv-gs3z0rePdkuBnUdA/exec';
 
 // Sube una foto a Cloudinary y devuelve el enlace
 async function subirFoto(archivo) {
@@ -84,6 +87,22 @@ async function subirFoto(archivo) {
 
   const datos = await respuesta.json();
   return datos.secure_url;
+}
+
+// Guarda el pedido en Google Sheets (si falla, WhatsApp igual funciona)
+async function guardarPedido(datos) {
+  if (!SHEETS_URL.startsWith('https://')) return;
+
+  try {
+    await fetch(SHEETS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(datos),
+    });
+  } catch {
+    // No bloqueamos el pedido por WhatsApp
+  }
 }
 
 const dinero = (valor) =>
@@ -325,7 +344,7 @@ function Cotizador({
     0
   );
 
-  // TEXTO DEL PEDIDO (se usa para WhatsApp y para Notion)
+  // TEXTO DEL PEDIDO (se usa para WhatsApp y para Google Sheets)
   // fotosPorProducto: enlaces de las fotos ya subidas, por producto
   function construirDetalle(fotosPorProducto = {}) {
     return carrito
@@ -383,7 +402,8 @@ function Cotizador({
     ].join('\n');
   }
 
-  // ENVIAR PEDIDO: sube las fotos a Cloudinary y abre WhatsApp con el pedido
+  // ENVIAR PEDIDO: sube las fotos a Cloudinary, guarda el pedido en
+  // Google Sheets y abre WhatsApp con el pedido
   async function enviarPedido() {
     if (enviando) return;
     setEstadoEnvio('');
@@ -417,7 +437,21 @@ function Cotizador({
       fotosFallidas += resultados.filter((r) => r.status === 'rejected').length;
     }
 
-    // 2. Abrir WhatsApp con el pedido (incluye los enlaces de las fotos)
+    // 2. Guardar el pedido en Google Sheets
+    await guardarPedido({
+      nombre: cliente.nombre,
+      celular: cliente.celular,
+      ciudad: cliente.ciudad,
+      linea: [...new Set(carrito.map((p) => p.nombreTipo))].join(' + '),
+      detalle: construirDetalle(fotosPorProducto),
+      total: totalConocido,
+      anticipo: carritoTieneCotizacion ? null : Math.ceil(totalConocido / 2),
+      porCotizar: carritoTieneCotizacion,
+      conLlavero: carrito.some((p) => p.llaveros.length > 0),
+      fotos: Object.values(fotosPorProducto).flat().join('\n'),
+    });
+
+    // 3. Abrir WhatsApp con el pedido (incluye los enlaces de las fotos)
     const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
       construirMensaje(fotosPorProducto)
     )}`;
