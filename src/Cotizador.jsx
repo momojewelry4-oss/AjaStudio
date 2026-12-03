@@ -227,8 +227,8 @@ let contadorLlaveros = 0;
 const crearLlavero = () => ({
   id: ++contadorLlaveros,
   nombre: '',
-  material: 'cordon',
-  color: '',
+  cordon: '',
+  cinta: '',
   letras: 'Plateadas',
   herraje: 'Plateado',
   forma: 'Circular',
@@ -360,9 +360,7 @@ function Cotizador({
     setLlaveros((actual) =>
       actual.map((llavero) => {
         if (llavero.id !== id) return llavero;
-        const cambiado = { ...llavero, [campo]: valor };
-        if (campo === 'material') cambiado.color = '';
-        return cambiado;
+        return { ...llavero, [campo]: valor };
       })
     );
   }
@@ -392,9 +390,15 @@ function Cotizador({
         return;
       }
 
-      const sinColor = llaveros.findIndex((l) => !l.color.trim());
-      if (sinColor !== -1) {
-        setMensaje(`Elige el color del llavero ${sinColor + 1}.`);
+      const sinCordon = llaveros.findIndex((l) => !l.cordon);
+      if (sinCordon !== -1) {
+        setMensaje(`Elige el color del cordón del llavero ${sinCordon + 1}.`);
+        return;
+      }
+
+      const sinCinta = llaveros.findIndex((l) => !l.cinta);
+      if (sinCinta !== -1) {
+        setMensaje(`Elige el color de la cinta del llavero ${sinCinta + 1}.`);
         return;
       }
     }
@@ -427,7 +431,6 @@ function Cotizador({
         ? llaveros.map((l) => ({
             ...l,
             nombre: l.nombre.trim(),
-            color: l.color.trim(),
             forma: tipo === 'mascotas' ? l.forma : '',
           }))
         : [],
@@ -531,9 +534,7 @@ function Cotizador({
 
         p.llaveros.forEach((l, n) => {
           lineas.push(
-            `   • Llavero ${n + 1} "${l.nombre}" (${
-              l.material === 'cordon' ? 'cordón' : 'cinta'
-            } ${l.color}, letras ${l.letras.toLowerCase()}, herraje ${l.herraje.toLowerCase()}${
+            `   • Llavero ${n + 1} "${l.nombre}" (cordón ${l.cordon}, cinta ${l.cinta}, letras ${l.letras.toLowerCase()}, herraje ${l.herraje.toLowerCase()}${
               l.forma ? `, ${l.forma.toLowerCase()}` : ''
             }): ${dinero(PRECIOS.llavero)}`
           );
@@ -666,8 +667,8 @@ function Cotizador({
         descripcion: p.descripcion,
         llaveros: p.llaveros.map((l) => ({
           nombre: l.nombre,
-          material: l.material === 'cordon' ? 'cordón' : 'cinta',
-          color: l.color,
+          cordon: l.cordon,
+          cinta: l.cinta,
           letras: l.letras,
           herraje: l.herraje,
           forma: l.forma,
@@ -925,6 +926,22 @@ function Cotizador({
             </div>
           </div>
 
+          {/* FOTO DE EJEMPLO DEL LLAVERO */}
+          <figure className="llavero-ejemplo">
+            <img
+              src={`${BASE}images/llavero-ejemplo.webp`}
+              alt="Ejemplo de un llavero de Ajá Studio"
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.closest('figure').style.display = 'none';
+              }}
+            />
+            <figcaption>
+              Así es tu llavero: cordón y cinta de los colores que elijas,
+              con tu nombre en letras.
+            </figcaption>
+          </figure>
+
           <label className={`opcion-checkbox ${conBase ? 'bloqueada' : ''}`}>
             <input
               type="checkbox"
@@ -963,7 +980,7 @@ function Cotizador({
 
                   <div className="cotizador-campos">
                     <label className="campo-completo sin-margen">
-                      Nombre para las letras plateadas
+                      Nombre para las letras
 
                       <input
                         type="text"
@@ -974,20 +991,6 @@ function Cotizador({
                         placeholder="Escribe el nombre"
                         maxLength={20}
                       />
-                    </label>
-
-                    <label>
-                      Tipo de material
-
-                      <select
-                        value={llavero.material}
-                        onChange={(e) =>
-                          cambiarLlavero(llavero.id, 'material', e.target.value)
-                        }
-                      >
-                        <option value="cordon">Cordón · {CORDONES.length} colores</option>
-                        <option value="cinta">Cinta · {CINTAS.length} colores</option>
-                      </select>
                     </label>
 
                     <label>
@@ -1021,18 +1024,29 @@ function Cotizador({
                       </label>
                     )}
 
-                    {/* MOSTRARIO DE COLORES */}
+                    {/* MOSTRARIOS: cada llavero lleva cordón Y cinta */}
                     <div className="campo-completo sin-margen">
-                      {llavero.material === 'cordon'
-                        ? 'Color del cordón'
-                        : 'Color de la cinta'}
+                      Color del cordón ({CORDONES.length} colores)
 
                       <Mostrario
-                        nombre="Color del llavero"
-                        opciones={llavero.material === 'cordon' ? CORDONES : CINTAS}
-                        valor={llavero.color}
-                        onElegir={(color) =>
-                          cambiarLlavero(llavero.id, 'color', color)
+                        nombre="Color del cordón"
+                        opciones={CORDONES}
+                        valor={llavero.cordon}
+                        onElegir={(cordon) =>
+                          cambiarLlavero(llavero.id, 'cordon', cordon)
+                        }
+                      />
+                    </div>
+
+                    <div className="campo-completo sin-margen">
+                      Color de la cinta ({CINTAS.length} colores)
+
+                      <Mostrario
+                        nombre="Color de la cinta"
+                        opciones={CINTAS}
+                        valor={llavero.cinta}
+                        onElegir={(cinta) =>
+                          cambiarLlavero(llavero.id, 'cinta', cinta)
                         }
                       />
                     </div>
@@ -1062,9 +1076,10 @@ function Cotizador({
               </button>
 
               <p className="nota-campo">
-                Elige el color en el mostrario, el acabado de las letras
-                y el color del herraje (plateado o dorado). Los pasteles
-                se envían en colores sorpresa.
+                Cada llavero lleva cordón y cinta: elige el color de cada uno
+                en el mostrario, el acabado de las letras y el color del
+                herraje (plateado o dorado). Los pasteles se envían en
+                colores sorpresa.
               </p>
             </div>
           )}
@@ -1220,8 +1235,7 @@ function Cotizador({
                     <div className="carrito-linea" key={llavero.id}>
                       <span>
                         Llavero {i + 1}: “{llavero.nombre}” ·{' '}
-                        {llavero.material === 'cordon' ? 'cordón' : 'cinta'}{' '}
-                        {llavero.color} · letras {llavero.letras.toLowerCase()} · {llavero.herraje.toLowerCase()}
+                        cordón {llavero.cordon} · cinta {llavero.cinta} · letras {llavero.letras.toLowerCase()} · {llavero.herraje.toLowerCase()}
                         {llavero.forma ? ` · ${llavero.forma.toLowerCase()}` : ''}
                       </span>
                       <span>{dinero(PRECIOS.llavero)}</span>
