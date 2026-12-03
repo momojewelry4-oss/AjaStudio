@@ -438,17 +438,29 @@ function Cotizador({
     }
 
     // 2. Guardar el pedido en Google Sheets
-    await guardarPedido({
+        await guardarPedido({
       nombre: cliente.nombre,
       celular: cliente.celular,
       ciudad: cliente.ciudad,
-      linea: [...new Set(carrito.map((p) => p.nombreTipo))].join(' + '),
-      detalle: construirDetalle(fotosPorProducto),
       total: totalConocido,
-      anticipo: carritoTieneCotizacion ? null : Math.ceil(totalConocido / 2),
       porCotizar: carritoTieneCotizacion,
-      conLlavero: carrito.some((p) => p.llaveros.length > 0),
-      fotos: Object.values(fotosPorProducto).flat().join('\n'),
+      productos: carrito.map((p) => ({
+        linea: p.nombreTipo,
+        estilo: p.subcategoria,
+        medida: p.medida || (p.talla ? `Talla ${p.talla}` : ''),
+        cantidad: p.cantidad,
+        precioFigura: p.precioFigura,
+        base: p.base,
+        descripcion: p.descripcion,
+        llaveros: p.llaveros.map((l) => ({
+          nombre: l.nombre,
+          material: l.material === 'cordon' ? 'cordón' : 'cinta',
+          color: l.color,
+          herraje: l.herraje,
+          forma: l.forma,
+        })),
+        fotos: fotosPorProducto[p.id] || [],
+      })),
     });
 
     // 3. Abrir WhatsApp con el pedido (incluye los enlaces de las fotos)
