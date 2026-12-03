@@ -3,51 +3,117 @@ import './Cotizador.css';
 import './Pasos.css';
 import './Mostrario.css';
 
-const opcionesMascotas = [
-  'Bonitos y Gorditos',
-  'Realistas',
-  'Cabezoncitos',
-];
+// Estilos de cada línea
+const opcionesMascotas = ['Bonitos y Gorditos', 'Realistas', 'Cabezoncitos'];
+const opcionesPersonas = ['Individual', 'Parejitas'];
 
 // ─────────────────────────────────────────────
-// TABLA DE PRECIOS
-// Cambia aquí los valores. Si un precio está en null,
-// la página muestra "Por cotizar".
+// PRECIOS Y FÓRMULAS
+// Cambia aquí los valores y todo el cotizador se actualiza solo.
 // ─────────────────────────────────────────────
-const PRECIOS = {
-  // Personalizados de 12 cm: precio por cantidad de figuras
-  personalizada12: {
-    1: 120000,
-    2: 200000,
-  },
 
-  // Personas: precio de UNA figura por talla
-  personas: {
-    S: 75000,
-    M: 83000,
-  },
+// Precio por centímetro de una figura individual
+// 7.5 cm = $75.000 · 9 cm = $90.000 · 12 cm = $120.000
+const PRECIO_POR_CM = 10000;
 
-  // Mascotas: precio de UNA figura por estilo y talla
-  // ("unica" = el estilo tiene una sola talla)
-  mascotas: {
-    'Bonitos y Gorditos': { unica: 55000 },
-    Realistas: { S: 50000, M: 65000 },
-    Cabezoncitos: { unica: 50000 },
-  },
+// Precio de una pareja: se calcula con dos puntos que tú definiste
+// 7.5 cm = $130.000  y  12 cm = $200.000
+const PAREJA_CM_1 = 7.5;
+const PAREJA_PRECIO_1 = 130000;
+const PAREJA_CM_2 = 12;
+const PAREJA_PRECIO_2 = 200000;
 
-  // Cada llavero
-  llavero: 7000,
+// Cada centímetro de más en una pareja suma esto (≈ $15.556)
+const PAREJA_POR_CM =
+  (PAREJA_PRECIO_2 - PAREJA_PRECIO_1) / (PAREJA_CM_2 - PAREJA_CM_1);
+
+// Medidas mínima y máxima que se pueden pedir
+const CM_MIN = 3;
+const CM_MAX = 30;
+
+// Cada llavero (y también la figura convertida en llavero)
+const PRECIO_LLAVERO = 7000;
+
+// Mascotas con medida fija: estilo → precio y medida
+const MASCOTAS_FIJAS = {
+  'Bonitos y Gorditos': { precio: 55000, cm: 5.5 },
+  Cabezoncitos: { precio: 50000, cm: 5 },
 };
 
-// MEDIDAS DE CADA TALLA
-const MEDIDAS = {
-  personas: { S: '7.5 cm', M: '9 cm' },
-  mascotas: {
-    'Bonitos y Gorditos': { unica: '5.5 cm' },
-    Realistas: { S: '5 cm', M: '6.5 cm' },
-    Cabezoncitos: { unica: '5 cm' },
-  },
-};
+// Precio de UNA figura individual según los cm
+const precioIndividual = (cm) => Math.round(cm * PRECIO_POR_CM);
+
+// Precio de UNA pareja según los cm (redondeado a los $1.000)
+const precioPareja = (cm) =>
+  Math.round(
+    (PAREJA_PRECIO_1 + (cm - PAREJA_CM_1) * PAREJA_POR_CM) / 1000
+  ) * 1000;
+
+// Personalizados: cada 2 figuras cuentan como una pareja
+// (así 12 cm: 1 figura = $120.000 y 2 figuras = $200.000)
+const precioCreacion = (cm, cantidad) =>
+  Math.floor(cantidad / 2) * precioPareja(cm) +
+  (cantidad % 2) * precioIndividual(cm);
+
+// ¿Este tipo de figura deja escoger los cm libremente?
+const esMedidaLibre = (tipo, subcategoria) =>
+  tipo !== 'mascotas' || subcategoria === 'Realistas';
+
+// Medidas rápidas que aparecen en la lista
+const medidasRapidas = (tipo) =>
+  tipo === 'mascotas' ? ['5', '6.5'] : ['7.5', '9', '12'];
+
+// Medida con la que arranca cada tipo
+function medidaPorDefecto(tipo, subcategoria) {
+  if (tipo === 'personalizada') return '12';
+  if (tipo === 'personas') return '9';
+  if (tipo === 'mascotas' && subcategoria === 'Realistas') return '5';
+  return '';
+}
+
+// Deja la subcategoría correcta para cada tipo de figura
+function normalizarSub(tipo, subcategoria) {
+  if (tipo === 'mascotas') {
+    return opcionesMascotas.includes(subcategoria)
+      ? subcategoria
+      : 'Bonitos y Gorditos';
+  }
+  if (tipo === 'personas') {
+    return opcionesPersonas.includes(subcategoria) ? subcategoria : 'Individual';
+  }
+  return null;
+}
+
+// "figura", "figuras", "pareja" o "parejas"
+function unidadTexto(tipo, subcategoria, n) {
+  if (tipo === 'personas' && subcategoria === 'Parejitas') {
+    return n === 1 ? 'pareja' : 'parejas';
+  }
+  return n === 1 ? 'figura' : 'figuras';
+}
+
+// Devuelve el precio total de las figuras, o null si falta cotizar
+function calcularPrecioFigura({ tipo, cm, cantidad, subcategoria }) {
+  if (tipo === 'mascotas' && !esMedidaLibre(tipo, subcategoria)) {
+    const fija = MASCOTAS_FIJAS[subcategoria];
+    return fija ? fija.precio * cantidad : null;
+  }
+
+  // Desde aquí los cm son obligatorios
+  if (!Number.isFinite(cm) || cm < CM_MIN || cm > CM_MAX) return null;
+
+  if (tipo === 'personalizada') return precioCreacion(cm, cantidad);
+
+  if (tipo === 'personas') {
+    return subcategoria === 'Parejitas'
+      ? precioPareja(cm) * cantidad
+      : precioIndividual(cm) * cantidad;
+  }
+
+  if (tipo === 'mascotas') return precioIndividual(cm) * cantidad; // Realistas
+
+  return null;
+}
 
 // ─────────────────────────────────────────────
 // MOSTRARIO DE LLAVEROS
@@ -141,10 +207,6 @@ function tiempoEntrega(tipo, subcategoria) {
   return '6 días hábiles';
 }
 
-// ¿El estilo de mascota tiene talla única?
-const esTallaUnica = (tipo, subcategoria) =>
-  tipo === 'mascotas' && PRECIOS.mascotas[subcategoria]?.unica != null;
-
 // ─────────────────────────────────────────────
 // ENVÍO DEL PEDIDO
 // WHATSAPP: número con indicativo de país, sin + ni espacios.
@@ -201,27 +263,6 @@ const dinero = (valor) =>
     maximumFractionDigits: 0,
   });
 
-// Devuelve el precio total de las figuras, o null si falta cotizar
-function calcularPrecioFigura({ tipo, medida, cantidad, talla, subcategoria }) {
-  if (tipo === 'personalizada') {
-    if (medida !== '12') return null;
-    return PRECIOS.personalizada12[cantidad] ?? null;
-  }
-
-  if (tipo === 'personas') {
-    const unidad = PRECIOS.personas[talla];
-    return unidad == null ? null : unidad * cantidad;
-  }
-
-  if (tipo === 'mascotas') {
-    const estilo = PRECIOS.mascotas[subcategoria] || {};
-    const unidad = estilo.unica ?? estilo[talla];
-    return unidad == null ? null : unidad * cantidad;
-  }
-
-  return null;
-}
-
 let contadorLlaveros = 0;
 
 const crearLlavero = () => ({
@@ -253,20 +294,26 @@ const crearIdPedido = () => 'AJA-' + Date.now().toString(36).toUpperCase();
 
 function Cotizador({
   tipoInicial = 'personalizada',
-  subcategoriaInicial = 'Bonitos y Gorditos',
+  subcategoriaInicial = '',
   seleccionId = 0,
 }) {
+  const subInicial = normalizarSub(tipoInicial, subcategoriaInicial);
+
   // TIPO DE FIGURA
   const [tipo, setTipo] = useState(tipoInicial);
-  const [subcategoria, setSubcategoria] = useState(subcategoriaInicial);
+  const [subcategoria, setSubcategoria] = useState(subInicial);
 
   // CARACTERÍSTICAS DE LA FIGURA
-  const [talla, setTalla] = useState('M');
-  const [medida, setMedida] = useState('12');
+  const [medida, setMedida] = useState(medidaPorDefecto(tipoInicial, subInicial));
   const [otraMedida, setOtraMedida] = useState('');
   const [cantidad, setCantidad] = useState(1);
 
-  // LLAVEROS (puede haber varios, cada uno con su nombre)
+  // FIGURA CONVERTIDA EN LLAVERO
+  const [figuraLlavero, setFiguraLlavero] = useState(false);
+  const [herrajeFigura, setHerrajeFigura] = useState('Plateado');
+  const [formaFigura, setFormaFigura] = useState('Circular');
+
+  // LLAVEROS ACCESORIOS (puede haber varios, cada uno con su nombre)
   const [conLlavero, setConLlavero] = useState(false);
   const [llaveros, setLlaveros] = useState([]);
 
@@ -297,11 +344,13 @@ function Cotizador({
     mascotas: 'Ellos, pero mini',
   };
 
-  function limpiarFormulario() {
-    setTalla('M');
-    setMedida('12');
+  function limpiarFormulario(tipoNuevo, subNueva) {
+    setMedida(medidaPorDefecto(tipoNuevo, subNueva));
     setOtraMedida('');
     setCantidad(1);
+    setFiguraLlavero(false);
+    setHerrajeFigura('Plateado');
+    setFormaFigura('Circular');
     setConLlavero(false);
     setLlaveros([]);
     setConBase(false);
@@ -312,9 +361,10 @@ function Cotizador({
   // CUANDO ELIGEN "COTIZAR" EN UNA LÍNEA:
   // ACTUALIZAR EL FORMULARIO SIN BORRAR EL CARRITO.
   useEffect(() => {
+    const sub = normalizarSub(tipoInicial, subcategoriaInicial);
     setTipo(tipoInicial);
-    setSubcategoria(subcategoriaInicial);
-    limpiarFormulario();
+    setSubcategoria(sub);
+    limpiarFormulario(tipoInicial, sub);
     setMensaje('');
   }, [tipoInicial, subcategoriaInicial, seleccionId]);
 
@@ -323,23 +373,57 @@ function Cotizador({
     if (carrito.length === 0 && paso !== 'listo') setPaso('carrito');
   }, [carrito.length, paso]);
 
-  // PRECIOS EN VIVO
+  // CAMBIO DE TIPO DE FIGURA (la lista de arriba)
+  function cambiarTipo(nuevoTipo) {
+    const sub = normalizarSub(nuevoTipo, null);
+    setTipo(nuevoTipo);
+    setSubcategoria(sub);
+    setMedida(medidaPorDefecto(nuevoTipo, sub));
+    setOtraMedida('');
+    setMensaje('');
+  }
+
+  // CAMBIO DE ESTILO (mascotas) O DE INDIVIDUAL / PAREJITAS (personas)
+  function cambiarSubcategoria(opcion) {
+    setSubcategoria(opcion);
+    if (tipo === 'mascotas') {
+      setMedida(medidaPorDefecto('mascotas', opcion));
+      setOtraMedida('');
+    }
+  }
+
+  // MEDIDA EN CM Y PRECIOS EN VIVO
+  const medidaLibre = esMedidaLibre(tipo, subcategoria);
+  const cm = medida === 'otra' ? Number(otraMedida) : Number(medida);
+  const cmValido = Number.isFinite(cm) && cm >= CM_MIN && cm <= CM_MAX;
+
   const precioFigura = calcularPrecioFigura({
     tipo,
-    medida,
+    cm,
     cantidad,
-    talla,
     subcategoria,
   });
 
-  const precioLlaveros = conLlavero ? llaveros.length * PRECIOS.llavero : 0;
+  // Llaveros accesorios (cada uno $7.000)
+  const precioLlaveros = conLlavero ? llaveros.length * PRECIO_LLAVERO : 0;
 
-  const totalProducto =
-    precioFigura === null ? null : precioFigura + precioLlaveros;
+  // Figura convertida en llavero ($7.000 por cada figura)
+  const precioFiguraLlavero = figuraLlavero ? PRECIO_LLAVERO * cantidad : 0;
 
-  // LLAVEROS
+  const extras = precioLlaveros + precioFiguraLlavero;
+
+  const totalProducto = precioFigura === null ? null : precioFigura + extras;
+
+  const unidad = unidadTexto(tipo, subcategoria, cantidad);
+
+  // FIGURA COMO LLAVERO Y BASE: no se combinan
+  function activarFiguraLlavero(activo) {
+    if (activo && conBase) return;
+    setFiguraLlavero(activo);
+  }
+
+  // LLAVEROS ACCESORIOS
   function activarLlavero(activo) {
-    if (activo && conBase) return; // base y llavero no se combinan
     setConLlavero(activo);
     if (activo && llaveros.length === 0) setLlaveros([crearLlavero()]);
   }
@@ -374,13 +458,9 @@ function Cotizador({
       return;
     }
 
-    if (tipo === 'personalizada' && medida === 'otra') {
-      const medidaNumerica = Number(otraMedida);
-
-      if (!Number.isFinite(medidaNumerica) || medidaNumerica <= 0) {
-        setMensaje('Indica una medida válida para tu figura.');
-        return;
-      }
+    if (medidaLibre && !cmValido) {
+      setMensaje(`Indica una medida válida para tu figura (entre ${CM_MIN} y ${CM_MAX} cm).`);
+      return;
     }
 
     if (conLlavero) {
@@ -408,25 +488,23 @@ function Cotizador({
 
       tipo,
       nombreTipo: nombreTipo[tipo],
-      subcategoria: tipo === 'mascotas' ? subcategoria : null,
+      subcategoria: tipo === 'personalizada' ? null : subcategoria,
 
-      talla:
-        tipo === 'personalizada'
-          ? null
-          : esTallaUnica(tipo, subcategoria)
-            ? 'única'
-            : talla,
-
-      medida:
-        tipo === 'personalizada'
-          ? medida === '12'
-            ? '12 cm'
-            : `${Number(otraMedida)} cm`
-          : null,
+      // Medida final de la figura
+      medida: medidaLibre
+        ? `${cm} cm`
+        : `${MASCOTAS_FIJAS[subcategoria].cm} cm`,
 
       cantidad,
       precioFigura,
 
+      // La figura convertida en llavero
+      figuraLlavero,
+      herrajeFigura: figuraLlavero ? herrajeFigura : '',
+      formaFigura: figuraLlavero ? formaFigura : '',
+      precioFiguraLlavero,
+
+      // Llaveros accesorios
       llaveros: conLlavero
         ? llaveros.map((l) => ({
             ...l,
@@ -451,7 +529,7 @@ function Cotizador({
     setEstadoEnvio('');
 
     setMensaje('¡Tu figura se agregó al carrito!');
-    limpiarFormulario();
+    limpiarFormulario(tipo, subcategoria);
   }
 
   // ELIMINAR PRODUCTO
@@ -470,7 +548,8 @@ function Cotizador({
     (total, producto) =>
       total +
       (producto.precioFigura ?? 0) +
-      producto.precioLlaveros,
+      producto.precioLlaveros +
+      producto.precioFiguraLlavero,
     0
   );
 
@@ -526,17 +605,23 @@ function Cotizador({
       .map((p, i) => {
         const lineas = [
           `${i + 1}. *${p.nombreTipo}*${p.subcategoria ? ` · ${p.subcategoria}` : ''}`,
-          `   • ${p.medida || `Talla ${p.talla}`} · ${p.cantidad} figura(s): ${
+          `   • ${p.medida} · ${p.cantidad} ${unidadTexto(p.tipo, p.subcategoria, p.cantidad)}: ${
             p.precioFigura === null ? 'por cotizar' : dinero(p.precioFigura)
           }`,
           `   • ${p.base ? 'Con base circular negra' : 'Sin base'}`,
         ];
 
+        if (p.figuraLlavero) {
+          lineas.push(
+            `   • Figura convertida en llavero (herraje ${p.herrajeFigura.toLowerCase()}, ${p.formaFigura.toLowerCase()}): ${dinero(p.precioFiguraLlavero)}`
+          );
+        }
+
         p.llaveros.forEach((l, n) => {
           lineas.push(
-            `   • Llavero ${n + 1} "${l.nombre}" (cordón ${l.cordon}, cinta ${l.cinta}, letras ${l.letras.toLowerCase()}, herraje ${l.herraje.toLowerCase()}${
+            `   • Llavero accesorio ${n + 1} "${l.nombre}" (cordón ${l.cordon}, cinta ${l.cinta}, letras ${l.letras.toLowerCase()}, herraje ${l.herraje.toLowerCase()}${
               l.forma ? `, ${l.forma.toLowerCase()}` : ''
-            }): ${dinero(PRECIOS.llavero)}`
+            }): ${dinero(PRECIO_LLAVERO)}`
           );
         });
 
@@ -660,10 +745,13 @@ function Cotizador({
       productos: carrito.map((p) => ({
         linea: p.nombreTipo,
         estilo: p.subcategoria,
-        medida: p.medida || (p.talla ? `Talla ${p.talla}` : ''),
+        medida: p.medida,
         cantidad: p.cantidad,
         precioFigura: p.precioFigura,
         base: p.base,
+        figuraLlavero: p.figuraLlavero
+          ? { herraje: p.herrajeFigura, forma: p.formaFigura, precio: p.precioFiguraLlavero }
+          : null,
         descripcion: p.descripcion,
         llaveros: p.llaveros.map((l) => ({
           nombre: l.nombre,
@@ -749,10 +837,7 @@ function Cotizador({
 
               <select
                 value={tipo}
-                onChange={(e) => {
-                  setTipo(e.target.value);
-                  setMensaje('');
-                }}
+                onChange={(e) => cambiarTipo(e.target.value)}
               >
                 <option value="personalizada">
                   Personalizados · Otras figuras
@@ -768,7 +853,29 @@ function Cotizador({
               </select>
             </label>
 
-            {/* SUBCATEGORÍAS DE MASCOTAS */}
+            {/* INDIVIDUAL O PAREJITAS */}
+            {tipo === 'personas' && (
+              <div className="campo-completo">
+                ¿Individual o parejitas?
+
+                <div className="estilo-opciones" role="radiogroup">
+                  {opcionesPersonas.map((opcion) => (
+                    <button
+                      type="button"
+                      key={opcion}
+                      role="radio"
+                      aria-checked={subcategoria === opcion}
+                      className={`estilo-chip ${subcategoria === opcion ? 'activo' : ''}`}
+                      onClick={() => cambiarSubcategoria(opcion)}
+                    >
+                      {opcion}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ESTILOS DE MASCOTAS */}
             {tipo === 'mascotas' && (
               <div className="campo-completo">
                 Estilo de tu mascota
@@ -781,7 +888,7 @@ function Cotizador({
                       role="radio"
                       aria-checked={subcategoria === opcion}
                       className={`estilo-chip ${subcategoria === opcion ? 'activo' : ''}`}
-                      onClick={() => setSubcategoria(opcion)}
+                      onClick={() => cambiarSubcategoria(opcion)}
                     >
                       {opcion}
                     </button>
@@ -790,8 +897,8 @@ function Cotizador({
               </div>
             )}
 
-            {/* MEDIDA DE FIGURAS PERSONALIZADAS */}
-            {tipo === 'personalizada' ? (
+            {/* MEDIDA EN CM (personalizados, personas y mascotas realistas) */}
+            {medidaLibre ? (
               <>
                 <label>
                   Tamaño de la figura
@@ -800,7 +907,19 @@ function Cotizador({
                     value={medida}
                     onChange={(e) => setMedida(e.target.value)}
                   >
-                    <option value="12">12 cm</option>
+                    {medidasRapidas(tipo).map((m) => (
+                      <option key={m} value={m}>
+                        {m} cm ·{' '}
+                        {dinero(
+                          calcularPrecioFigura({
+                            tipo,
+                            cm: Number(m),
+                            cantidad: 1,
+                            subcategoria,
+                          })
+                        )}
+                      </option>
+                    ))}
                     <option value="otra">Otro tamaño</option>
                   </select>
                 </label>
@@ -811,69 +930,47 @@ function Cotizador({
 
                     <input
                       type="number"
-                      min="1"
+                      min={CM_MIN}
+                      max={CM_MAX}
                       step="0.5"
                       value={otraMedida}
                       onChange={(e) => setOtraMedida(e.target.value)}
-                      placeholder="Ej. 15"
+                      placeholder="Ej. 10.5"
                     />
                   </label>
                 )}
               </>
-            ) : esTallaUnica(tipo, subcategoria) ? (
-              <label>
-                Talla
-
-                <div className="talla-unica">
-                  Talla única · {MEDIDAS.mascotas[subcategoria].unica}
-                </div>
-              </label>
             ) : (
               <label>
                 Talla
 
-                <select
-                  value={talla}
-                  onChange={(e) => setTalla(e.target.value)}
-                >
-                  {['S', 'M'].map((t) => {
-                    const medidas =
-                      tipo === 'personas'
-                        ? MEDIDAS.personas
-                        : MEDIDAS.mascotas[subcategoria];
-                    const precios =
-                      tipo === 'personas'
-                        ? PRECIOS.personas
-                        : PRECIOS.mascotas[subcategoria];
-                    return (
-                      <option key={t} value={t}>
-                        Talla {t} · {medidas[t]} · {dinero(precios[t])}
-                      </option>
-                    );
-                  })}
-                </select>
+                <div className="talla-unica">
+                  Talla única · {MASCOTAS_FIJAS[subcategoria].cm} cm
+                </div>
               </label>
             )}
 
             <label>
-              Cantidad de figuras
+              {tipo === 'personas' && subcategoria === 'Parejitas'
+                ? 'Cantidad de parejitas'
+                : 'Cantidad de figuras'}
 
               <select
                 value={cantidad}
                 onChange={(e) => setCantidad(Number(e.target.value))}
               >
-                <option value={1}>1 figura</option>
-                <option value={2}>2 figuras</option>
-                <option value={3}>3 figuras</option>
-                <option value={4}>4 figuras</option>
-                <option value={5}>5 figuras</option>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>
+                    {n} {unidadTexto(tipo, subcategoria, n)}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
 
           {/* PRECIO DE LA FIGURA */}
           <div className="precio-figura">
-            <span>Valor de {cantidad === 1 ? 'la figura' : 'las figuras'}</span>
+            <span>Valor de {cantidad === 1 ? 'la' : 'las'} {unidad}</span>
             {precioFigura === null ? (
               <strong className="por-cotizar">Por cotizar</strong>
             ) : (
@@ -882,41 +979,88 @@ function Cotizador({
           </div>
 
           <p className="tabla-precios">
-            {tipo === 'personalizada' && medida === '12' && (
-              <>
-                12 cm · 1 figura {dinero(PRECIOS.personalizada12[1])} ·
-                2 figuras {dinero(PRECIOS.personalizada12[2])} ·{' '}
-              </>
-            )}
-            {tipo === 'personas' &&
-              '¿Otro tamaño? Cada cm adicional sobre la talla S suma aprox. 10 %. '}
+            {tipo === 'personas' && subcategoria === 'Parejitas' &&
+              `Parejita de ${PAREJA_CM_1} cm: ${dinero(precioPareja(PAREJA_CM_1))} · de ${PAREJA_CM_2} cm: ${dinero(precioPareja(PAREJA_CM_2))}. El precio se ajusta con cada centímetro. `}
+            {tipo === 'personas' && subcategoria === 'Individual' &&
+              `Cada centímetro vale ${dinero(PRECIO_POR_CM)} (ej. 9 cm = ${dinero(precioIndividual(9))}). `}
             {tipo === 'mascotas' && subcategoria === 'Realistas' &&
-              '¿Otro tamaño? Cada cm adicional sobre la talla S suma aprox. 6 %. '}
+              `Cada centímetro vale ${dinero(PRECIO_POR_CM)} (ej. 6.5 cm = ${dinero(precioIndividual(6.5))}). `}
+            {tipo === 'personalizada' &&
+              `Cada centímetro vale ${dinero(PRECIO_POR_CM)}; cada 2 figuras se cobran como pareja (12 cm: 1 figura ${dinero(precioCreacion(12, 1))} · 2 figuras ${dinero(precioCreacion(12, 2))}). `}
             Envío incluido · Entrega en {tiempoEntrega(tipo, subcategoria)}.
           </p>
 
+          {/* FIGURITA CONVERTIDA EN LLAVERO */}
+          <label className={`opcion-checkbox figura-llavero ${conBase ? 'bloqueada' : ''}`}>
+            <input
+              type="checkbox"
+              checked={figuraLlavero}
+              disabled={conBase}
+              onChange={(e) => activarFiguraLlavero(e.target.checked)}
+            />
+
+            <span>
+              <strong>Quiero que mi figurita sea un llavero</strong>
+              <small>
+                {conBase
+                  ? 'No se puede combinar con la base. Desmarca la base para elegir esta opción.'
+                  : `${dinero(PRECIO_LLAVERO)} por figura · la figura lleva argolla y no lleva base`}
+              </small>
+            </span>
+          </label>
+
+          {figuraLlavero && (
+            <div className="figura-llavero-opciones">
+              <div className="cotizador-campos">
+                <label>
+                  Color del herraje
+
+                  <select
+                    value={herrajeFigura}
+                    onChange={(e) => setHerrajeFigura(e.target.value)}
+                  >
+                    <option value="Plateado">Plateado</option>
+                    <option value="Dorado">Dorado</option>
+                  </select>
+                </label>
+
+                <label>
+                  Forma del llavero
+
+                  <select
+                    value={formaFigura}
+                    onChange={(e) => setFormaFigura(e.target.value)}
+                  >
+                    <option value="Circular">Circular</option>
+                    <option value="Corazón">Corazón</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+
           {/* BASE OPCIONAL */}
-          <label className={`incluye-base ${conLlavero ? 'bloqueada' : ''}`}>
+          <label className={`incluye-base ${figuraLlavero ? 'bloqueada' : ''}`}>
             <input
               type="checkbox"
               checked={conBase}
-              disabled={conLlavero}
+              disabled={figuraLlavero}
               onChange={(e) => setConBase(e.target.checked)}
             />
 
             <div>
               <strong>Quiero la base circular negra</strong>
               <p>
-                {conLlavero
-                  ? 'No se puede combinar con llaveros. Quita los llaveros para elegirla.'
-                  : 'Es opcional, no tiene costo adicional y no se combina con llaveros.'}
+                {figuraLlavero
+                  ? 'No se puede combinar con la figurita como llavero. Desmarca esa opción para elegir la base.'
+                  : 'Es opcional y no tiene costo adicional.'}
               </p>
             </div>
           </label>
 
           <div className="cotizador-separador" />
 
-          {/* PASO 2: LLAVEROS */}
+          {/* PASO 2: LLAVEROS ACCESORIOS */}
           <div className="cotizador-paso">
             <span className="cotizador-numero">02</span>
 
@@ -942,23 +1086,27 @@ function Cotizador({
             </figcaption>
           </figure>
 
-          <label className={`opcion-checkbox ${conBase ? 'bloqueada' : ''}`}>
+          <label className="opcion-checkbox">
             <input
               type="checkbox"
               checked={conLlavero}
-              disabled={conBase}
               onChange={(e) => activarLlavero(e.target.checked)}
             />
 
             <span>
               <strong>Quiero agregar llaveros personalizados</strong>
               <small>
-                {conBase
-                  ? 'No se puede combinar con la base. Desmarca la base para elegirlos.'
-                  : `${dinero(PRECIOS.llavero)} cada llavero · no se combina con la base`}
+                {dinero(PRECIO_LLAVERO)} cada llavero · es un accesorio adicional
               </small>
             </span>
           </label>
+
+          {/* ADVERTENCIA: base + llavero accesorio */}
+          {conBase && conLlavero && (
+            <p className="advertencia-llavero" role="alert">
+              ⚠ El llavero será un accesorio adicional y no hará parte de la figurita.
+            </p>
+          )}
 
           {conLlavero && (
             <div className="llaveros-lista">
@@ -968,7 +1116,7 @@ function Cotizador({
                     <strong>Llavero {indice + 1}</strong>
 
                     <span>
-                      {dinero(PRECIOS.llavero)}
+                      {dinero(PRECIO_LLAVERO)}
                       <button
                         type="button"
                         onClick={() => quitarLlavero(llavero.id)}
@@ -1135,18 +1283,25 @@ function Cotizador({
           <div className="resumen-producto">
             <div>
               <span>
-                {cantidad} {cantidad === 1 ? 'figura' : 'figuras'}
+                {cantidad} {unidad}
               </span>
               <span>
                 {precioFigura === null ? 'Por cotizar' : dinero(precioFigura)}
               </span>
             </div>
 
+            {figuraLlavero && (
+              <div>
+                <span>Figura como llavero × {cantidad}</span>
+                <span>{dinero(precioFiguraLlavero)}</span>
+              </div>
+            )}
+
             {conLlavero && llaveros.length > 0 && (
               <div>
                 <span>
                   {llaveros.length} {llaveros.length === 1 ? 'llavero' : 'llaveros'} ×{' '}
-                  {dinero(PRECIOS.llavero)}
+                  {dinero(PRECIO_LLAVERO)}
                 </span>
                 <span>{dinero(precioLlaveros)}</span>
               </div>
@@ -1156,8 +1311,8 @@ function Cotizador({
               <span>Total de este producto</span>
               <strong>
                 {totalProducto === null
-                  ? precioLlaveros > 0
-                    ? `${dinero(precioLlaveros)} + figura por cotizar`
+                  ? extras > 0
+                    ? `${dinero(extras)} + figura por cotizar`
                     : 'Por cotizar'
                   : dinero(totalProducto)}
               </strong>
@@ -1221,8 +1376,8 @@ function Cotizador({
 
                   <div className="carrito-linea">
                     <span>
-                      {producto.medida || `Talla ${producto.talla}`} ·{' '}
-                      {producto.cantidad} figura(s)
+                      {producto.medida} · {producto.cantidad}{' '}
+                      {unidadTexto(producto.tipo, producto.subcategoria, producto.cantidad)}
                     </span>
                     <span>
                       {producto.precioFigura === null
@@ -1231,6 +1386,17 @@ function Cotizador({
                     </span>
                   </div>
 
+                  {producto.figuraLlavero && (
+                    <div className="carrito-linea">
+                      <span>
+                        Figura como llavero · herraje {producto.herrajeFigura.toLowerCase()} ·{' '}
+                        {producto.formaFigura.toLowerCase()}
+                        {producto.cantidad > 1 ? ` × ${producto.cantidad}` : ''}
+                      </span>
+                      <span>{dinero(producto.precioFiguraLlavero)}</span>
+                    </div>
+                  )}
+
                   {producto.llaveros.map((llavero, i) => (
                     <div className="carrito-linea" key={llavero.id}>
                       <span>
@@ -1238,7 +1404,7 @@ function Cotizador({
                         cordón {llavero.cordon} · cinta {llavero.cinta} · letras {llavero.letras.toLowerCase()} · {llavero.herraje.toLowerCase()}
                         {llavero.forma ? ` · ${llavero.forma.toLowerCase()}` : ''}
                       </span>
-                      <span>{dinero(PRECIOS.llavero)}</span>
+                      <span>{dinero(PRECIO_LLAVERO)}</span>
                     </div>
                   ))}
 
@@ -1248,6 +1414,12 @@ function Cotizador({
                     </span>
                     <span>$ 0</span>
                   </div>
+
+                  {producto.base && producto.llaveros.length > 0 && (
+                    <p className="advertencia-llavero">
+                      ⚠ El llavero será un accesorio adicional y no hará parte de la figurita.
+                    </p>
+                  )}
 
                   {producto.fotos.length > 0 && (
                     <p>

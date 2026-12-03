@@ -12,6 +12,13 @@ const MENSAJE_HABLEMOS = '¡Hola, Ajá Studio! 👋 Quiero saber más sobre sus 
 const INSTAGRAM = 'https://www.instagram.com/aja_studi0/';
 const TIKTOK = 'https://www.tiktok.com/@ajastudio';
 
+// ─────────────────────────────────────────────
+// FOTO DE LA PORTADA (la figurita de una personita)
+// Para cambiarla, cambia el nombre del archivo.
+// El archivo debe estar en public/images/
+// ─────────────────────────────────────────────
+const FOTO_PORTADA = `${BASE}images/persona-azul.webp`;
+
 // ICONOS
 const IconoWhatsApp = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -52,11 +59,11 @@ const LINEAS = [
     imagen: `${BASE}images/persona-azul.webp`,
     alt: 'Figura personalizada de una persona',
     color: 'ln-rosa',
-    precio: 'Talla S $75.000 · Talla M $83.000',
+    precio: 'Individual desde $75.000 · Parejitas desde $130.000',
     descripcion:
-      'Creamos una figura inspirada en esa persona especial. Comparte tus fotografías y cuéntanos cómo quieres que la representemos.',
+      'Creamos una figura inspirada en esa persona especial, o en una pareja. Tú eliges el tamaño en centímetros. Comparte tus fotografías y cuéntanos cómo quieres que la representemos.',
     etiqueta: 'QUÉ INCLUYE',
-    incluye: ['S · 7.5 cm', 'M · 9 cm', 'Pintada a mano', 'Envío incluido', 'Entrega en 6 días hábiles'],
+    incluye: ['Desde 7.5 cm', 'Tú eliges los cm', 'Pintada a mano', 'Envío incluido', 'Entrega en 6 días hábiles'],
     tipoCotizador: 'personas',
     boton: 'Cotizar mi figura ↗',
   },
@@ -93,19 +100,67 @@ const LINEAS = [
   },
 ];
 
-const ESTILOS_MASCOTA = [
-  { nombre: 'Bonitos y Gorditos', descripcion: 'Tiernos y redonditos.', precio: '$55.000 · 5.5 cm', icono: '♡', color: 'ln-rosa' },
-  { nombre: 'Realistas', descripcion: 'Fieles a tu mascota.', precio: 'Desde $50.000', icono: '✿', color: 'ln-verde' },
-  { nombre: 'Cabezoncitos', descripcion: 'Cabezas grandes, mucho carácter.', precio: '$50.000 · 5 cm', icono: '✳', color: 'ln-amarillo' },
+// ─────────────────────────────────────────────
+// ESTILOS CON FOTO
+// "foto" es el nombre del archivo dentro de public/images/
+// ─────────────────────────────────────────────
+const ESTILOS_PERSONA = [
+  {
+    nombre: 'Individual',
+    descripcion: 'Una persona, en mini.',
+    precio: '$10.000 por cm',
+    foto: 'estilo-individual.webp',
+    color: 'ln-rosa',
+  },
+  {
+    nombre: 'Parejitas',
+    descripcion: 'Dos personas, juntas en mini.',
+    precio: 'Desde $130.000',
+    foto: 'estilo-parejitas.webp',
+    color: 'ln-verde',
+  },
 ];
+
+const ESTILOS_MASCOTA = [
+  {
+    nombre: 'Bonitos y Gorditos',
+    descripcion: 'Tiernos y redonditos.',
+    precio: '$55.000 · 5.5 cm',
+    foto: 'estilo-gorditos.webp',
+    color: 'ln-rosa',
+  },
+  {
+    nombre: 'Realistas',
+    descripcion: 'Fieles a tu mascota.',
+    precio: '$10.000 por cm',
+    foto: 'estilo-realistas.webp',
+    color: 'ln-verde',
+  },
+  {
+    nombre: 'Cabezoncitos',
+    descripcion: 'Cabezas grandes, mucho carácter.',
+    precio: '$50.000 · 5 cm',
+    foto: 'estilo-cabezoncitos.webp',
+    color: 'ln-amarillo',
+  },
+];
+
+// Qué líneas tienen estilos para elegir
+const ESTILOS_POR_LINEA = {
+  personas: ESTILOS_PERSONA,
+  mascotas: ESTILOS_MASCOTA,
+};
+
+const TITULO_ESTILOS = {
+  personas: 'ELIGE: INDIVIDUAL O PAREJITAS',
+  mascotas: 'ELIGE EL ESTILO DE TU MASCOTA',
+};
 
 function App() {
   // Selección que se enviará al cotizador
   const [tipoCotizador, setTipoCotizador] = useState('personalizada');
 
-  const [subcategoriaCotizador, setSubcategoriaCotizador] = useState(
-    'Bonitos y Gorditos'
-  );
+  const [subcategoriaCotizador, setSubcategoriaCotizador] = useState('');
 
   // Permite saber cuándo el cliente selecciona una línea
   const [seleccionCotizador, setSeleccionCotizador] = useState(0);
@@ -113,8 +168,11 @@ function App() {
   // Controla qué línea está seleccionada
   const [lineaAbierta, setLineaAbierta] = useState(null);
 
-  // Estilo de mascota elegido en el detalle
-  const [estiloMascota, setEstiloMascota] = useState('Bonitos y Gorditos');
+  // Estilo elegido en el detalle de cada línea
+  const [estilos, setEstilos] = useState({
+    personas: 'Individual',
+    mascotas: 'Bonitos y Gorditos',
+  });
 
   // Referencia al panel de detalle para desplazarse hasta él
   const detalleRef = useRef(null);
@@ -129,10 +187,7 @@ function App() {
   const [cotizadorVisible, setCotizadorVisible] = useState(false);
 
   // Abre el cotizador con la categoría y subcategoría elegidas
-  function abrirCotizador(
-    tipo,
-    subcategoria = 'Bonitos y Gorditos'
-  ) {
+  function abrirCotizador(tipo, subcategoria = '') {
     setTipoCotizador(tipo);
     setSubcategoriaCotizador(subcategoria);
     setCotizadorVisible(true);
@@ -152,7 +207,7 @@ function App() {
 
   // Abre o cierra una tarjeta
   function alternarLinea(linea) {
-    setLineaAbierta((actual) => actual === linea ? null : linea);
+    setLineaAbierta((actual) => (actual === linea ? null : linea));
   }
 
   return (
@@ -176,10 +231,7 @@ function App() {
           <a href="#como-pedir">Cómo pedir</a>
         </nav>
 
-        <a
-          className="nav-button"
-          href="#productos"
-        >
+        <a className="nav-button" href="#productos">
           Hacer un pedido ↗
         </a>
       </header>
@@ -227,7 +279,12 @@ function App() {
           </div>
 
           <div className="art-card art-card-front">
-            <div className="character">🐰</div>
+            {/* FIGURITA DE UNA PERSONITA (reemplaza al conejo) */}
+            <img
+              className="character-img"
+              src={FOTO_PORTADA}
+              alt="Figurita de una persona hecha por Ajá Studio"
+            />
             <span>UNA PIEZA ESPECIAL</span>
             <strong>Tu historia, en miniatura.</strong>
           </div>
@@ -305,89 +362,111 @@ function App() {
         </div>
 
         {/* DETALLE DE LA LÍNEA SELECCIONADA */}
-        {LINEAS.filter((linea) => linea.id === lineaAbierta).map((linea) => (
-          <div className="ln-detalle" ref={detalleRef} key={linea.id}>
-            <div className={`ln-detalle-img ${linea.color}`}>
-              <img src={linea.imagen} alt={linea.alt} />
-            </div>
+        {LINEAS.filter((linea) => linea.id === lineaAbierta).map((linea) => {
+          const listaEstilos = ESTILOS_POR_LINEA[linea.id];
 
-            <div className="ln-detalle-info">
-              <span className="ln-ruta">
-                Nuestras líneas / <strong>{linea.categoria}</strong>
-              </span>
+          return (
+            <div className="ln-detalle" ref={detalleRef} key={linea.id}>
+              <div className={`ln-detalle-img ${linea.color}`}>
+                <img src={linea.imagen} alt={linea.alt} />
+              </div>
 
-              <h3>{linea.titulo}</h3>
-              <span className="ln-precio">{linea.precio}</span>
+              <div className="ln-detalle-info">
+                <span className="ln-ruta">
+                  Nuestras líneas / <strong>{linea.categoria}</strong>
+                </span>
 
-              <p>{linea.descripcion}</p>
+                <h3>{linea.titulo}</h3>
+                <span className="ln-precio">{linea.precio}</span>
 
-              {linea.id === 'mascotas' ? (
-                <>
-                  <span className="ln-label">ELIGE EL ESTILO DE TU MASCOTA</span>
+                <p>{linea.descripcion}</p>
 
-                  <div className="ln-estilos" role="radiogroup">
-                    {ESTILOS_MASCOTA.map((estilo) => (
-                      <button
-                        type="button"
-                        key={estilo.nombre}
-                        role="radio"
-                        aria-checked={estiloMascota === estilo.nombre}
-                        className={`ln-estilo ${estilo.color} ${estiloMascota === estilo.nombre ? 'activo' : ''}`}
-                        onClick={() => setEstiloMascota(estilo.nombre)}
-                      >
-                        <span className="ln-estilo-icono">{estilo.icono}</span>
-                        <strong>{estilo.nombre}</strong>
-                        <small>{estilo.descripcion}</small>
-                        <span className="ln-estilo-precio">{estilo.precio}</span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span className="ln-label">{linea.etiqueta}</span>
+                {/* ESTILOS CON FOTO (personas y mascotas) */}
+                {listaEstilos && (
+                  <>
+                    <span className="ln-label">{TITULO_ESTILOS[linea.id]}</span>
 
-                  <ul className="ln-chips">
-                    {linea.incluye.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
+                    <div
+                      className={`ln-estilos ${listaEstilos.length === 2 ? 'dos' : ''}`}
+                      role="radiogroup"
+                      aria-label={TITULO_ESTILOS[linea.id]}
+                    >
+                      {listaEstilos.map((estilo) => (
+                        <button
+                          type="button"
+                          key={estilo.nombre}
+                          role="radio"
+                          aria-checked={estilos[linea.id] === estilo.nombre}
+                          className={`ln-estilo ${estilo.color} ${estilos[linea.id] === estilo.nombre ? 'activo' : ''}`}
+                          onClick={() =>
+                            setEstilos((actual) => ({
+                              ...actual,
+                              [linea.id]: estilo.nombre,
+                            }))
+                          }
+                        >
+                          <img
+                            className="ln-estilo-foto"
+                            src={`${BASE}images/${estilo.foto}`}
+                            alt={estilo.nombre}
+                            loading="lazy"
+                          />
+                          <strong>{estilo.nombre}</strong>
+                          <small>{estilo.descripcion}</small>
+                          <span className="ln-estilo-precio">{estilo.precio}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
 
-              <div className="ln-acciones">
-                <a
-                  href="#cotizador"
-                  className="button button-dark"
-                  onClick={(e) =>
-                    e.preventDefault() ||
-                    abrirCotizador(
-                      linea.tipoCotizador,
-                      linea.id === 'mascotas' ? estiloMascota : undefined
-                    )
-                  }
-                >
-                  {linea.id === 'mascotas'
-                    ? `Cotizar ${estiloMascota} ↗`
-                    : linea.boton}
-                </a>
+                {/* QUÉ INCLUYE (si la línea lo tiene) */}
+                {linea.incluye && (
+                  <>
+                    <span className="ln-label">{linea.etiqueta}</span>
 
-                <a href="#como-pedir" className="button button-light">
-                  ¿Cómo pedir?
-                </a>
+                    <ul className="ln-chips">
+                      {linea.incluye.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                <div className="ln-acciones">
+                  <a
+                    href="#cotizador"
+                    className="button button-dark"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      abrirCotizador(
+                        linea.tipoCotizador,
+                        listaEstilos ? estilos[linea.id] : ''
+                      );
+                    }}
+                  >
+                    {listaEstilos
+                      ? `Cotizar ${estilos[linea.id]} ↗`
+                      : linea.boton}
+                  </a>
+
+                  <a href="#como-pedir" className="button button-light">
+                    ¿Cómo pedir?
+                  </a>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
 
       {/* COTIZADOR (solo aparece al dar clic en "Cotizar") */}
       {cotizadorVisible && (
-      <Cotizador
-        tipoInicial={tipoCotizador}
-        subcategoriaInicial={subcategoriaCotizador}
-        seleccionId={seleccionCotizador}
-      />
+        <Cotizador
+          tipoInicial={tipoCotizador}
+          subcategoriaInicial={subcategoriaCotizador}
+          seleccionId={seleccionCotizador}
+        />
       )}
 
       {/* SOBRE AJÁ STUDIO */}
@@ -455,10 +534,7 @@ function App() {
           </div>
         </div>
 
-        <a
-          href="#productos"
-          className="button button-dark"
-        >
+        <a href="#productos" className="button button-dark">
           Comenzar mi pedido ↗
         </a>
       </section>
