@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import Cotizador from './Cotizador';
 
+// Ruta base de la página (necesaria para publicar en GitHub Pages)
+const BASE = import.meta.env.BASE_URL;
+
 // DATOS DE NUESTRAS LÍNEAS
 const LINEAS = [
   {
@@ -10,7 +13,7 @@ const LINEAS = [
     categoria: 'Personas',
     titulo: 'Igual, pero mini',
     subtitulo: 'Tu persona favorita en versión mini.',
-    imagen: '/images/persona-azul.webp',
+    imagen: `${BASE}images/persona-azul.webp`,
     alt: 'Figura personalizada de una persona',
     color: 'ln-rosa',
     precio: 'Talla S $75.000 · Talla M $83.000',
@@ -27,7 +30,7 @@ const LINEAS = [
     categoria: 'Mascotas',
     titulo: 'Ellos, pero mini',
     subtitulo: 'Tu compañero de siempre, en mini.',
-    imagen: '/images/mascota-pug.webp',
+    imagen: `${BASE}images/mascota-pug.webp`,
     alt: 'Figura personalizada de una mascota',
     color: 'ln-verde',
     precio: 'Desde $50.000',
@@ -41,7 +44,7 @@ const LINEAS = [
     categoria: 'Personalizados',
     titulo: 'Personalizados',
     subtitulo: 'Una idea diferente, una figura especial.',
-    imagen: '/images/garfield.webp',
+    imagen: `${BASE}images/garfield.webp`,
     alt: 'Figura de una creación especial',
     color: 'ln-amarillo',
     precio: '12 cm · 1 figura $120.000 · 2 figuras $200.000',
