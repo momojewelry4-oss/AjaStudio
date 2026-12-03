@@ -87,7 +87,7 @@ const LINEAS = [
     categoria: 'Personalizados',
     titulo: 'Personalizados',
     subtitulo: 'Una idea diferente, una figura especial.',
-    imagen: `${BASE}images/garfield.webp`,
+    imagen: `${BASE}images/personalizado-nuevo.webp`,
     alt: 'Figura de una creación especial',
     color: 'ln-amarillo',
     precio: '12 cm · 1 figura $120.000 · 2 figuras $200.000',
