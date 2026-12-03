@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import './Cotizador.css';
+import './Pasos.css';
 
 const opcionesMascotas = [
   'Bonitos y Gorditos',
@@ -61,29 +62,31 @@ const esTallaUnica = (tipo, subcategoria) =>
 // ─────────────────────────────────────────────
 // ENVÍO DEL PEDIDO
 // WHATSAPP: número con indicativo de país, sin + ni espacios.
-//   ¡CAMBIA ESTE NÚMERO POR EL TUYO ANTES DE PUBLICAR!
-// CLOUDINARY: donde se guardan las fotos que sube el cliente.
+// CLOUDINARY: donde se guardan las fotos y comprobantes.
 // SHEETS_URL: dirección de tu Google Apps Script (termina en /exec).
 //   Ahí se guarda cada pedido en tu hoja de cálculo.
+// LLAVE_BREB: llave donde reciben los pagos.
 // ─────────────────────────────────────────────
 const WHATSAPP = '573202651103';
 const CLOUDINARY_CLOUD = 'h1zf8njp';
 const CLOUDINARY_PRESET = 'wfapi1pq';
-const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyUgCgpTFQCg6hOeSTioFLHsIbyYtfKmt6zcz5-IUoGQtp03_aHv-gs3z0rePdkuBnUdA/exec';
+const SHEETS_URL =
+  'https://script.google.com/macros/s/AKfycbyUgCgpTFQCg6hOeSTioFLHsIbyYtfKmt6zcz5-IUoGQtp03_aHv-gs3z0rePdkuBnUdA/exec';
+const LLAVE_BREB = '@ajastudio';
 
-// Sube una foto a Cloudinary y devuelve el enlace
-async function subirFoto(archivo) {
+// Sube un archivo (foto o comprobante) a Cloudinary y devuelve el enlace
+async function subirFoto(archivo, carpeta = 'aja-pedidos') {
   const form = new FormData();
   form.append('file', archivo);
   form.append('upload_preset', CLOUDINARY_PRESET);
-  form.append('folder', 'aja-pedidos');
+  form.append('folder', carpeta);
 
   const respuesta = await fetch(
     `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`,
     { method: 'POST', body: form }
   );
 
-  if (!respuesta.ok) throw new Error('No se pudo subir la foto');
+  if (!respuesta.ok) throw new Error('No se pudo subir el archivo');
 
   const datos = await respuesta.json();
   return datos.secure_url;
@@ -144,6 +147,20 @@ const crearLlavero = () => ({
   forma: 'Circular',
 });
 
+// Datos de envío vacíos
+const ENVIO_VACIO = {
+  nombre: '',
+  tipoDocumento: 'CC',
+  documento: '',
+  celular: '',
+  correo: '',
+  ciudad: '',
+  tipoDireccion: 'Casa',
+  direccion: '',
+  complemento: '',
+  barrio: '',
+};
+
 function Cotizador({
   tipoInicial = 'personalizada',
   subcategoriaInicial = 'Bonitos y Gorditos',
@@ -174,8 +191,12 @@ function Cotizador({
   const [carrito, setCarrito] = useState([]);
   const [mensaje, setMensaje] = useState('');
 
-  // DATOS DEL CLIENTE
-  const [cliente, setCliente] = useState({ nombre: '', celular: '', ciudad: '' });
+  // PASOS DEL PEDIDO: carrito → pago → envio → listo
+  const [paso, setPaso] = useState('carrito');
+  const [comprobante, setComprobante] = useState(null);
+  const [llaveCopiada, setLlaveCopiada] = useState(false);
+  const [envio, setEnvio] = useState(ENVIO_VACIO);
+  const [urlWhatsapp, setUrlWhatsapp] = useState('');
   const [estadoEnvio, setEstadoEnvio] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -205,6 +226,11 @@ function Cotizador({
     limpiarFormulario();
     setMensaje('');
   }, [tipoInicial, subcategoriaInicial, seleccionId]);
+
+  // Si el carrito queda vacío, volver al primer paso
+  useEffect(() => {
+    if (carrito.length === 0 && paso !== 'listo') setPaso('carrito');
+  }, [carrito.length, paso]);
 
   // PRECIOS EN VIVO
   const precioFigura = calcularPrecioFigura({
@@ -252,6 +278,11 @@ function Cotizador({
   // AGREGAR PRODUCTO
   function agregarAlCarrito() {
     setMensaje('');
+
+    if (paso === 'listo') {
+      setMensaje('Tu pedido ya fue enviado. Pulsa "Hacer otro pedido" para empezar uno nuevo.');
+      return;
+    }
 
     if (tipo === 'personalizada' && medida === 'otra') {
       const medidaNumerica = Number(otraMedida);
@@ -320,6 +351,10 @@ function Cotizador({
     // Agregar sin eliminar los productos anteriores.
     setCarrito((actual) => [...actual, nuevoProducto]);
 
+    // Si había avanzado de paso, vuelve al inicio para revisar el nuevo total
+    setPaso('carrito');
+    setEstadoEnvio('');
+
     setMensaje('¡Tu figura se agregó al carrito!');
     limpiarFormulario();
   }
@@ -344,7 +379,52 @@ function Cotizador({
     0
   );
 
-  // TEXTO DEL PEDIDO (se usa para WhatsApp y para Google Sheets)
+  // ─────────────────────────────────────────
+  // PASOS: PAGO → ENVÍO → WHATSAPP
+  // ─────────────────────────────────────────
+  function irAPago() {
+    setEstadoEnvio('');
+    setPaso('pago');
+  }
+
+  async function copiarLlave() {
+    try {
+      await navigator.clipboard.writeText(LLAVE_BREB);
+      setLlaveCopiada(true);
+      setTimeout(() => setLlaveCopiada(false), 2000);
+    } catch {
+      // Si el navegador no deja copiar, la llave sigue visible
+    }
+  }
+
+  function irAEnvio() {
+    if (!carritoTieneCotizacion && !comprobante) {
+      setEstadoEnvio('Adjunta el comprobante de pago del anticipo para continuar.');
+      return;
+    }
+    setEstadoEnvio('');
+    setPaso('envio');
+  }
+
+  function cambiarEnvio(campo, valor) {
+    setEnvio((actual) => ({ ...actual, [campo]: valor }));
+  }
+
+  // Devuelve un mensaje de error, o '' si todo está completo
+  function validarEnvio() {
+    if (!envio.nombre.trim()) return 'Escribe tus nombres y apellidos.';
+    if (!envio.documento.trim()) return 'Escribe tu número de documento.';
+    if (envio.celular.replace(/\D/g, '').length < 10)
+      return 'Escribe un número de celular válido (10 dígitos).';
+    if (!/^\S+@\S+\.\S+$/.test(envio.correo.trim()))
+      return 'Escribe un correo electrónico válido.';
+    if (!envio.ciudad.trim()) return 'Escribe tu ciudad.';
+    if (!envio.direccion.trim()) return 'Escribe tu dirección.';
+    if (!envio.barrio.trim()) return 'Escribe tu barrio.';
+    return '';
+  }
+
+  // TEXTO DEL PEDIDO (se usa para WhatsApp)
   // fotosPorProducto: enlaces de las fotos ya subidas, por producto
   function construirDetalle(fotosPorProducto = {}) {
     return carrito
@@ -382,7 +462,7 @@ function Cotizador({
       .join('\n\n');
   }
 
-  function construirMensaje(fotosPorProducto = {}) {
+  function construirMensaje(fotosPorProducto = {}, comprobanteUrl = '') {
     const total = carritoTieneCotizacion
       ? `Valores conocidos: ${dinero(totalConocido)} (hay figuras por cotizar)`
       : `Total: ${dinero(totalConocido)}\nAnticipo (50 %): ${dinero(
@@ -390,35 +470,51 @@ function Cotizador({
         )}`;
 
     return [
-      '¡Hola, Ajá Studio! Quiero hacer este pedido:',
+      '¡Hola, Ajá Studio! Acabo de hacer este pedido en la página:',
       '',
       construirDetalle(fotosPorProducto),
       '',
       total,
+      comprobanteUrl
+        ? `Comprobante del anticipo: ${comprobanteUrl}`
+        : 'Comprobante del anticipo: lo envío por aquí',
       '',
-      `Nombre: ${cliente.nombre}`,
-      `Celular: ${cliente.celular}`,
-      `Ciudad: ${cliente.ciudad}`,
+      `Nombre: ${envio.nombre}`,
+      `Celular: ${envio.celular}`,
+      `Ciudad: ${envio.ciudad}`,
     ].join('\n');
   }
 
-  // ENVIAR PEDIDO: sube las fotos a Cloudinary, guarda el pedido en
-  // Google Sheets y abre WhatsApp con el pedido
+  // ENVIAR PEDIDO: sube comprobante y fotos, guarda todo en
+  // Google Sheets y deja listo el botón para completar en WhatsApp
   async function enviarPedido() {
     if (enviando) return;
     setEstadoEnvio('');
 
-    if (!cliente.nombre.trim() || !cliente.celular.trim() || !cliente.ciudad.trim()) {
-      setEstadoEnvio('Completa tu nombre, celular y ciudad para enviar el pedido.');
+    const error = validarEnvio();
+    if (error) {
+      setEstadoEnvio(error);
       return;
     }
 
     setEnviando(true);
 
-    // Abrir la pestaña de WhatsApp primero para que el navegador no la bloquee
-    const ventana = window.open('', '_blank');
+    // 1. Comprobante de pago (si falla, no seguimos para no perder el pago)
+    let comprobanteUrl = '';
+    if (comprobante) {
+      setEstadoEnvio('Subiendo tu comprobante, no cierres la página…');
+      try {
+        comprobanteUrl = await subirFoto(comprobante, 'aja-comprobantes');
+      } catch {
+        setEstadoEnvio(
+          'No pudimos subir tu comprobante. Revisa tu conexión e inténtalo de nuevo.'
+        );
+        setEnviando(false);
+        return;
+      }
+    }
 
-    // 1. Subir las fotos a Cloudinary
+    // 2. Fotos de referencia
     const hayFotos = carrito.some((p) => p.fotos.length > 0);
     if (hayFotos) setEstadoEnvio('Subiendo tus fotos, no cierres la página…');
 
@@ -437,13 +533,25 @@ function Cotizador({
       fotosFallidas += resultados.filter((r) => r.status === 'rejected').length;
     }
 
-    // 2. Guardar el pedido en Google Sheets
-        await guardarPedido({
-      nombre: cliente.nombre,
-      celular: cliente.celular,
-      ciudad: cliente.ciudad,
+    // 3. Guardar el pedido y los datos de envío en Google Sheets
+    setEstadoEnvio('Guardando tu pedido…');
+
+    await guardarPedido({
       total: totalConocido,
       porCotizar: carritoTieneCotizacion,
+      comprobante: comprobanteUrl,
+      envio: {
+        nombre: envio.nombre.trim(),
+        tipoDocumento: envio.tipoDocumento,
+        documento: envio.documento.trim(),
+        celular: envio.celular.trim(),
+        correo: envio.correo.trim(),
+        ciudad: envio.ciudad.trim(),
+        tipoDireccion: envio.tipoDireccion,
+        direccion: envio.direccion.trim(),
+        complemento: envio.complemento.trim(),
+        barrio: envio.barrio.trim(),
+      },
       productos: carrito.map((p) => ({
         linea: p.nombreTipo,
         estilo: p.subcategoria,
@@ -463,22 +571,38 @@ function Cotizador({
       })),
     });
 
-    // 3. Abrir WhatsApp con el pedido (incluye los enlaces de las fotos)
-    const url = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
-      construirMensaje(fotosPorProducto)
-    )}`;
-
-    if (ventana) ventana.location.href = url;
-    else window.location.href = url;
+    // 4. Dejar listo el enlace de WhatsApp
+    setUrlWhatsapp(
+      `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
+        construirMensaje(fotosPorProducto, comprobanteUrl)
+      )}`
+    );
 
     setEnviando(false);
-
     setEstadoEnvio(
       fotosFallidas > 0
-        ? `Algunas fotos (${fotosFallidas}) no se pudieron subir. Termina el mensaje en WhatsApp y adjúntalas ahí.`
-        : '¡Listo! Termina de enviar el mensaje en WhatsApp.'
+        ? `Algunas fotos (${fotosFallidas}) no se pudieron subir. Adjúntalas en WhatsApp al completar tu pedido.`
+        : ''
     );
+    setPaso('listo');
   }
+
+  function abrirWhatsapp() {
+    const ventana = window.open(urlWhatsapp, '_blank');
+    if (!ventana) window.location.href = urlWhatsapp;
+  }
+
+  function hacerOtroPedido() {
+    setCarrito([]);
+    setComprobante(null);
+    setEnvio(ENVIO_VACIO);
+    setUrlWhatsapp('');
+    setEstadoEnvio('');
+    setMensaje('');
+    setPaso('carrito');
+  }
+
+  const indicePaso = { pago: 0, envio: 1, listo: 2 }[paso];
 
   return (
     <section className="cotizador-section" id="cotizador">
@@ -932,13 +1056,15 @@ function Cotizador({
                       {indice + 1}. {producto.nombreTipo}
                     </strong>
 
-                    <button
-                      type="button"
-                      onClick={() => eliminarDelCarrito(producto.id)}
-                      aria-label="Eliminar producto"
-                    >
-                      Quitar
-                    </button>
+                    {paso !== 'listo' && (
+                      <button
+                        type="button"
+                        onClick={() => eliminarDelCarrito(producto.id)}
+                        aria-label="Eliminar producto"
+                      >
+                        Quitar
+                      </button>
+                    )}
                   </div>
 
                   {producto.subcategoria && (
@@ -1019,45 +1145,308 @@ function Cotizador({
                   </p>
                 </>
               )}
+            </div>
+          )}
 
-              {/* DATOS Y ENVÍO DEL PEDIDO */}
-              <div className="pedido-datos">
-                <span className="eyebrow">TUS DATOS</span>
+          {/* PASOS DEL PEDIDO */}
+          {carrito.length > 0 && (
+            <div className="flujo-pedido">
 
-                <input
-                  type="text"
-                  placeholder="Tu nombre"
-                  value={cliente.nombre}
-                  onChange={(e) => setCliente({ ...cliente, nombre: e.target.value })}
-                />
+              {paso !== 'carrito' && (
+                <ol className="flujo-pasos">
+                  {['Pago', 'Envío', 'WhatsApp'].map((nombre, i) => (
+                    <li
+                      key={nombre}
+                      className={
+                        i === indicePaso ? 'activo' : i < indicePaso ? 'hecho' : ''
+                      }
+                    >
+                      {i + 1} · {nombre}
+                    </li>
+                  ))}
+                </ol>
+              )}
 
-                <input
-                  type="tel"
-                  placeholder="Tu celular"
-                  value={cliente.celular}
-                  onChange={(e) => setCliente({ ...cliente, celular: e.target.value })}
-                />
+              {/* INICIO */}
+              {paso === 'carrito' && (
+                <>
+                  <button
+                    type="button"
+                    className="cotizador-agregar"
+                    onClick={irAPago}
+                  >
+                    Continuar con mi pedido →
+                  </button>
 
-                <input
-                  type="text"
-                  placeholder="Ciudad de envío"
-                  value={cliente.ciudad}
-                  onChange={(e) => setCliente({ ...cliente, ciudad: e.target.value })}
-                />
+                  <p className="flujo-nota">
+                    Sigue el pago del anticipo y tus datos de envío.
+                  </p>
+                </>
+              )}
 
-                <button
-  type="button"
-  className="cotizador-agregar"
-  onClick={enviarPedido}
-  disabled={enviando}
->
-  {enviando ? 'Enviando…' : 'Enviar pedido por WhatsApp ↗'}
-</button>
+              {/* PASO 1: PAGO */}
+              {paso === 'pago' && (
+                <>
+                  <h4>Paga tu anticipo</h4>
 
-                {estadoEnvio && (
-                  <p className="pedido-estado" role="status">{estadoEnvio}</p>
-                )}
-              </div>
+                  <p className="flujo-texto">
+                    Recibimos pagos por medio de la llave Bre-B:
+                  </p>
+
+                  <div className="llave-breb">
+                    <strong>{LLAVE_BREB}</strong>
+                    <button type="button" onClick={copiarLlave}>
+                      {llaveCopiada ? '¡Copiada!' : 'Copiar'}
+                    </button>
+                  </div>
+
+                  {carritoTieneCotizacion ? (
+                    <p className="flujo-nota">
+                      Algunas figuras requieren cotización, así que todavía no
+                      hay un anticipo definitivo. Puedes continuar sin
+                      comprobante: te confirmaremos el valor por WhatsApp.
+                    </p>
+                  ) : (
+                    <div className="pago-monto">
+                      <span>Anticipo a pagar (50 %)</span>
+                      <strong>{dinero(Math.ceil(totalConocido / 2))}</strong>
+                    </div>
+                  )}
+
+                  <label className="flujo-campo">
+                    <span>
+                      Comprobante de pago del anticipo
+                      {!carritoTieneCotizacion && ' *'}
+                    </span>
+
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      onChange={(e) =>
+                        setComprobante(e.target.files?.[0] || null)
+                      }
+                    />
+                  </label>
+
+                  {comprobante && (
+                    <p className="flujo-nota">Adjuntaste: {comprobante.name}</p>
+                  )}
+
+                  {estadoEnvio && (
+                    <p className="pedido-estado" role="status">{estadoEnvio}</p>
+                  )}
+
+                  <div className="flujo-botones">
+                    <button
+                      type="button"
+                      className="flujo-volver"
+                      onClick={() => {
+                        setEstadoEnvio('');
+                        setPaso('carrito');
+                      }}
+                    >
+                      ← Volver
+                    </button>
+
+                    <button
+                      type="button"
+                      className="cotizador-agregar"
+                      onClick={irAEnvio}
+                    >
+                      Continuar →
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* PASO 2: DATOS DE ENVÍO */}
+              {paso === 'envio' && (
+                <>
+                  <h4>Datos de envío</h4>
+
+                  <p className="flujo-texto">
+                    Escríbelos tal como los necesita la transportadora.
+                  </p>
+
+                  <div className="envio-form">
+                    <label>
+                      <span>Nombres y apellidos</span>
+                      <input
+                        type="text"
+                        autoComplete="name"
+                        value={envio.nombre}
+                        onChange={(e) => cambiarEnvio('nombre', e.target.value)}
+                      />
+                    </label>
+
+                    <div className="fila-doble">
+                      <label>
+                        <span>Tipo de documento</span>
+                        <select
+                          value={envio.tipoDocumento}
+                          onChange={(e) =>
+                            cambiarEnvio('tipoDocumento', e.target.value)
+                          }
+                        >
+                          <option value="CC">CC</option>
+                          <option value="CE">CE</option>
+                          <option value="NIT">NIT</option>
+                          <option value="Pasaporte">Pasaporte</option>
+                        </select>
+                      </label>
+
+                      <label>
+                        <span>Número de documento</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={envio.documento}
+                          onChange={(e) =>
+                            cambiarEnvio('documento', e.target.value)
+                          }
+                        />
+                      </label>
+                    </div>
+
+                    <label>
+                      <span>Número de celular</span>
+                      <input
+                        type="tel"
+                        autoComplete="tel"
+                        value={envio.celular}
+                        onChange={(e) => cambiarEnvio('celular', e.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      <span>Correo electrónico</span>
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        value={envio.correo}
+                        onChange={(e) => cambiarEnvio('correo', e.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      <span>Ciudad</span>
+                      <input
+                        type="text"
+                        value={envio.ciudad}
+                        onChange={(e) => cambiarEnvio('ciudad', e.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      <span>Tipo de dirección</span>
+                      <select
+                        value={envio.tipoDireccion}
+                        onChange={(e) =>
+                          cambiarEnvio('tipoDireccion', e.target.value)
+                        }
+                      >
+                        <option value="Casa">Casa</option>
+                        <option value="Apartamento">Apartamento</option>
+                        <option value="Oficina">Oficina</option>
+                        <option value="Otro">Otro</option>
+                      </select>
+                    </label>
+
+                    <label>
+                      <span>Dirección (número y nomenclatura)</span>
+                      <input
+                        type="text"
+                        placeholder="Ej. Cra 7 #6B-30"
+                        value={envio.direccion}
+                        onChange={(e) => cambiarEnvio('direccion', e.target.value)}
+                      />
+                    </label>
+
+                    <label>
+                      <span>Complemento (si aplica)</span>
+                      <input
+                        type="text"
+                        placeholder="Torre, apartamento, interior…"
+                        value={envio.complemento}
+                        onChange={(e) =>
+                          cambiarEnvio('complemento', e.target.value)
+                        }
+                      />
+                    </label>
+
+                    <label>
+                      <span>Barrio</span>
+                      <input
+                        type="text"
+                        value={envio.barrio}
+                        onChange={(e) => cambiarEnvio('barrio', e.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  {estadoEnvio && (
+                    <p className="pedido-estado" role="status">{estadoEnvio}</p>
+                  )}
+
+                  <div className="flujo-botones">
+                    <button
+                      type="button"
+                      className="flujo-volver"
+                      onClick={() => {
+                        setEstadoEnvio('');
+                        setPaso('pago');
+                      }}
+                      disabled={enviando}
+                    >
+                      ← Volver
+                    </button>
+
+                    <button
+                      type="button"
+                      className="cotizador-agregar"
+                      onClick={enviarPedido}
+                      disabled={enviando}
+                    >
+                      {enviando ? 'Enviando…' : 'Enviar pedido →'}
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* PASO 3: COMPLETAR EN WHATSAPP */}
+              {paso === 'listo' && (
+                <div className="flujo-listo">
+                  <span className="flujo-check">✓</span>
+
+                  <h4>¡Recibimos tu pedido!</h4>
+
+                  <p className="flujo-texto">
+                    Guardamos tu pedido y tus datos de envío. Falta un último
+                    paso: completa tu pedido por WhatsApp para confirmarlo
+                    con nosotros.
+                  </p>
+
+                  {estadoEnvio && (
+                    <p className="pedido-estado" role="status">{estadoEnvio}</p>
+                  )}
+
+                  <button
+                    type="button"
+                    className="cotizador-agregar"
+                    onClick={abrirWhatsapp}
+                  >
+                    Completar tu pedido ↗
+                  </button>
+
+                  <button
+                    type="button"
+                    className="flujo-volver flujo-otro"
+                    onClick={hacerOtroPedido}
+                  >
+                    Hacer otro pedido
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </aside>
