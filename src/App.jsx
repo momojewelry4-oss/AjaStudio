@@ -108,7 +108,7 @@ const ESTILOS_PERSONA = [
   {
     nombre: 'Individual',
     descripcion: 'Una persona, en mini.',
-    precio: '$10.000 por cm',
+    precio: 'Desde $75.000',
     foto: 'estilo-individual.webp',
     color: 'ln-rosa',
   },
@@ -132,7 +132,7 @@ const ESTILOS_MASCOTA = [
   {
     nombre: 'Realistas',
     descripcion: 'Fieles a tu mascota.',
-    precio: '$10.000 por cm',
+    precio: 'Desde $50.000 · 5 cm',
     foto: 'estilo-realistas.webp',
     color: 'ln-verde',
   },

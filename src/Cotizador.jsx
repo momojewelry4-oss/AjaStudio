@@ -979,16 +979,16 @@ function Cotizador({
           </div>
 
           <p className="tabla-precios">
-            {tipo === 'personas' && subcategoria === 'Parejitas' &&
-              `Parejita de ${PAREJA_CM_1} cm: ${dinero(precioPareja(PAREJA_CM_1))} · de ${PAREJA_CM_2} cm: ${dinero(precioPareja(PAREJA_CM_2))}. El precio se ajusta con cada centímetro. `}
-            {tipo === 'personas' && subcategoria === 'Individual' &&
-              `Cada centímetro vale ${dinero(PRECIO_POR_CM)} (ej. 9 cm = ${dinero(precioIndividual(9))}). `}
-            {tipo === 'mascotas' && subcategoria === 'Realistas' &&
-              `Cada centímetro vale ${dinero(PRECIO_POR_CM)} (ej. 6.5 cm = ${dinero(precioIndividual(6.5))}). `}
-            {tipo === 'personalizada' &&
-              `Cada centímetro vale ${dinero(PRECIO_POR_CM)}; cada 2 figuras se cobran como pareja (12 cm: 1 figura ${dinero(precioCreacion(12, 1))} · 2 figuras ${dinero(precioCreacion(12, 2))}). `}
-            Envío incluido · Entrega en {tiempoEntrega(tipo, subcategoria)}.
-          </p>
+  {tipo === 'personas' && subcategoria === 'Parejitas' &&
+    `Parejita de ${PAREJA_CM_1} cm: ${dinero(precioPareja(PAREJA_CM_1))} · de ${PAREJA_CM_2} cm: ${dinero(precioPareja(PAREJA_CM_2))}. El precio se ajusta según el tamaño. `}
+  {tipo === 'personas' && subcategoria === 'Individual' &&
+    `Individual de 7.5 cm: ${dinero(precioIndividual(7.5))} · de 12 cm: ${dinero(precioIndividual(12))}. El precio se ajusta según el tamaño. `}
+  {tipo === 'mascotas' && subcategoria === 'Realistas' &&
+    `Realista de 5 cm: ${dinero(precioIndividual(5))} · de 6.5 cm: ${dinero(precioIndividual(6.5))}. El precio se ajusta según el tamaño. `}
+  {tipo === 'personalizada' &&
+    `12 cm: 1 figura ${dinero(precioCreacion(12, 1))} · 2 figuras ${dinero(precioCreacion(12, 2))}. El precio se ajusta según el tamaño. `}
+  Envío incluido · Entrega en {tiempoEntrega(tipo, subcategoria)}.
+</p>
 
           {/* FIGURITA CONVERTIDA EN LLAVERO */}
           <label className={`opcion-checkbox figura-llavero ${conBase ? 'bloqueada' : ''}`}>

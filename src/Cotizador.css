@@ -600,9 +600,32 @@
   margin-top: 6px;
 }
 
-.pedido-datos .pedido-estado {
-  text-align: center;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--burgundy);
+
+/* Opción "quiero que mi figurita sea un llavero" */
+.figura-llavero {
+  margin-top: 22px;
+}
+
+.figura-llavero-opciones {
+  margin-top: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  background: #f8f3eb;
+}
+
+/* Advertencia: base + llavero accesorio */
+.advertencia-llavero {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fbefd3;
+  color: #7a5a14;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* Opciones bloqueadas (base o figura-llavero) */
+.bloqueada {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
