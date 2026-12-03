@@ -7,6 +7,15 @@ import './Mostrario.css';
 const opcionesMascotas = ['Bonitos y Gorditos', 'Realistas', 'Cabezoncitos'];
 const opcionesPersonas = ['Individual', 'Parejitas'];
 
+// Tallas de "Igual, pero mini". Cualquier otro tamaño va en Personalizados.
+const TALLAS_PERSONA = [
+  { letra: 'S', cm: 7.5 },
+  { letra: 'M', cm: 9 },
+];
+
+// Máximo de caracteres del mensaje de regalo (cuenta espacios)
+const MENSAJE_MAX = 60;
+
 // ─────────────────────────────────────────────
 // PRECIOS Y FÓRMULAS
 // Cambia aquí los valores y todo el cotizador se actualiza solo.
@@ -56,17 +65,18 @@ const precioCreacion = (cm, cantidad) =>
   (cantidad % 2) * precioIndividual(cm);
 
 // ¿Este tipo de figura deja escoger los cm libremente?
+// Personas: solo tallas S y M. Personalizados y mascotas realistas: cm libres.
 const esMedidaLibre = (tipo, subcategoria) =>
-  tipo !== 'mascotas' || subcategoria === 'Realistas';
+  tipo === 'personalizada' || (tipo === 'mascotas' && subcategoria === 'Realistas');
 
 // Medidas rápidas que aparecen en la lista
 const medidasRapidas = (tipo) =>
-  tipo === 'mascotas' ? ['5', '6.5'] : ['7.5', '9', '12'];
+  tipo === 'mascotas' ? ['5', '6.5'] : ['12', '15', '20'];
 
 // Medida con la que arranca cada tipo
 function medidaPorDefecto(tipo, subcategoria) {
   if (tipo === 'personalizada') return '12';
-  if (tipo === 'personas') return '9';
+  if (tipo === 'personas') return String(TALLAS_PERSONA[0].cm);
   if (tipo === 'mascotas' && subcategoria === 'Realistas') return '5';
   return '';
 }
@@ -324,6 +334,11 @@ function Cotizador({
   const [descripcion, setDescripcion] = useState('');
   const [fotos, setFotos] = useState([]);
 
+  // REGALO
+  const [esRegalo, setEsRegalo] = useState(false);
+  const [regaloPara, setRegaloPara] = useState('');
+  const [regaloMensaje, setRegaloMensaje] = useState('');
+
   // CARRITO Y MENSAJES
   const [carrito, setCarrito] = useState([]);
   const [mensaje, setMensaje] = useState('');
@@ -356,6 +371,9 @@ function Cotizador({
     setConBase(false);
     setDescripcion('');
     setFotos([]);
+    setEsRegalo(false);
+    setRegaloPara('');
+    setRegaloMensaje('');
   }
 
   // CUANDO ELIGEN "COTIZAR" EN UNA LÍNEA:
@@ -483,6 +501,17 @@ function Cotizador({
       }
     }
 
+    if (esRegalo) {
+      if (!regaloPara.trim()) {
+        setMensaje('Escribe el nombre de la persona que recibirá el regalo.');
+        return;
+      }
+      if (!regaloMensaje.trim()) {
+        setMensaje('Escribe el mensaje especial del regalo.');
+        return;
+      }
+    }
+
     const nuevoProducto = {
       id: `${Date.now()}-${Math.random()}`,
 
@@ -491,9 +520,12 @@ function Cotizador({
       subcategoria: tipo === 'personalizada' ? null : subcategoria,
 
       // Medida final de la figura
-      medida: medidaLibre
-        ? `${cm} cm`
-        : `${MASCOTAS_FIJAS[subcategoria].cm} cm`,
+      medida:
+        tipo === 'personas'
+          ? `Talla ${TALLAS_PERSONA.find((t) => t.cm === cm)?.letra ?? ''} · ${cm} cm`
+          : medidaLibre
+            ? `${cm} cm`
+            : `${MASCOTAS_FIJAS[subcategoria].cm} cm`,
 
       cantidad,
       precioFigura,
@@ -519,6 +551,11 @@ function Cotizador({
 
       descripcion,
       fotos: [...fotos],
+
+      // Regalo
+      esRegalo,
+      regaloPara: esRegalo ? regaloPara.trim() : '',
+      regaloMensaje: esRegalo ? regaloMensaje.trim().slice(0, MENSAJE_MAX) : '',
     };
 
     // Agregar sin eliminar los productos anteriores.
@@ -624,6 +661,11 @@ function Cotizador({
             }): ${dinero(PRECIO_LLAVERO)}`
           );
         });
+
+        if (p.esRegalo) {
+          lineas.push(`   • 🎁 Regalo para: ${p.regaloPara}`);
+          lineas.push(`   • Mensaje: "${p.regaloMensaje}"`);
+        }
 
         if (p.descripcion) lineas.push(`   • Detalles: ${p.descripcion}`);
 
@@ -753,6 +795,9 @@ function Cotizador({
           ? { herraje: p.herrajeFigura, forma: p.formaFigura, precio: p.precioFiguraLlavero }
           : null,
         descripcion: p.descripcion,
+        esRegalo: p.esRegalo,
+        regaloPara: p.regaloPara,
+        regaloMensaje: p.regaloMensaje,
         llaveros: p.llaveros.map((l) => ({
           nombre: l.nombre,
           cordon: l.cordon,
@@ -840,7 +885,7 @@ function Cotizador({
                 onChange={(e) => cambiarTipo(e.target.value)}
               >
                 <option value="personalizada">
-                  Personalizados · Otras figuras
+                  Personalizados · Otras ideas o tamaños
                 </option>
 
                 <option value="personas">
@@ -897,8 +942,33 @@ function Cotizador({
               </div>
             )}
 
-            {/* MEDIDA EN CM (personalizados, personas y mascotas realistas) */}
-            {medidaLibre ? (
+            {/* TAMAÑO */}
+            {tipo === 'personas' ? (
+              // Personas: solo talla S o M
+              <label>
+                Talla
+
+                <select
+                  value={medida}
+                  onChange={(e) => setMedida(e.target.value)}
+                >
+                  {TALLAS_PERSONA.map((t) => (
+                    <option key={t.letra} value={String(t.cm)}>
+                      Talla {t.letra} · {t.cm} cm ·{' '}
+                      {dinero(
+                        calcularPrecioFigura({
+                          tipo,
+                          cm: t.cm,
+                          cantidad: 1,
+                          subcategoria,
+                        })
+                      )}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : medidaLibre ? (
+              // Personalizados y mascotas realistas: cm libres
               <>
                 <label>
                   Tamaño de la figura
@@ -979,16 +1049,16 @@ function Cotizador({
           </div>
 
           <p className="tabla-precios">
-  {tipo === 'personas' && subcategoria === 'Parejitas' &&
-    `Parejita de ${PAREJA_CM_1} cm: ${dinero(precioPareja(PAREJA_CM_1))} · de ${PAREJA_CM_2} cm: ${dinero(precioPareja(PAREJA_CM_2))}. El precio se ajusta según el tamaño. `}
-  {tipo === 'personas' && subcategoria === 'Individual' &&
-    `Individual de 7.5 cm: ${dinero(precioIndividual(7.5))} · de 12 cm: ${dinero(precioIndividual(12))}. El precio se ajusta según el tamaño. `}
-  {tipo === 'mascotas' && subcategoria === 'Realistas' &&
-    `Realista de 5 cm: ${dinero(precioIndividual(5))} · de 6.5 cm: ${dinero(precioIndividual(6.5))}. El precio se ajusta según el tamaño. `}
-  {tipo === 'personalizada' &&
-    `12 cm: 1 figura ${dinero(precioCreacion(12, 1))} · 2 figuras ${dinero(precioCreacion(12, 2))}. El precio se ajusta según el tamaño. `}
-  Envío incluido · Entrega en {tiempoEntrega(tipo, subcategoria)}.
-</p>
+            {tipo === 'personas' && subcategoria === 'Parejitas' &&
+              `Parejita talla S (${TALLAS_PERSONA[0].cm} cm): ${dinero(precioPareja(TALLAS_PERSONA[0].cm))} · talla M (${TALLAS_PERSONA[1].cm} cm): ${dinero(precioPareja(TALLAS_PERSONA[1].cm))}. ¿Quieres otro tamaño? Cotízalo en Personalizados. `}
+            {tipo === 'personas' && subcategoria === 'Individual' &&
+              `Talla S (${TALLAS_PERSONA[0].cm} cm): ${dinero(precioIndividual(TALLAS_PERSONA[0].cm))} · talla M (${TALLAS_PERSONA[1].cm} cm): ${dinero(precioIndividual(TALLAS_PERSONA[1].cm))}. ¿Quieres otro tamaño? Cotízalo en Personalizados. `}
+            {tipo === 'mascotas' && subcategoria === 'Realistas' &&
+              `Realista de 5 cm: ${dinero(precioIndividual(5))} · de 6.5 cm: ${dinero(precioIndividual(6.5))}. El precio se ajusta según el tamaño. `}
+            {tipo === 'personalizada' &&
+              `12 cm: 1 figura ${dinero(precioCreacion(12, 1))} · 2 figuras ${dinero(precioCreacion(12, 2))}. El precio se ajusta según el tamaño. `}
+            Envío incluido · Entrega en {tiempoEntrega(tipo, subcategoria)}.
+          </p>
 
           {/* FIGURITA CONVERTIDA EN LLAVERO */}
           <label className={`opcion-checkbox figura-llavero ${conBase ? 'bloqueada' : ''}`}>
@@ -1279,6 +1349,60 @@ function Cotizador({
             />
           </label>
 
+          {/* ¿ES UN REGALO? */}
+          <div className="campo-completo">
+            ¿Es un regalo? 🎁
+
+            <div className="estilo-opciones" role="radiogroup" aria-label="¿Es un regalo?">
+              {[
+                { texto: 'Sí', valor: true },
+                { texto: 'No', valor: false },
+              ].map((op) => (
+                <button
+                  type="button"
+                  key={op.texto}
+                  role="radio"
+                  aria-checked={esRegalo === op.valor}
+                  className={`estilo-chip ${esRegalo === op.valor ? 'activo' : ''}`}
+                  onClick={() => setEsRegalo(op.valor)}
+                >
+                  {op.texto}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {esRegalo && (
+            <div className="regalo-campos">
+              <label>
+                ¿Para quién es?
+                <input
+                  type="text"
+                  value={regaloPara}
+                  onChange={(e) => setRegaloPara(e.target.value)}
+                  placeholder="Nombre de quien lo recibe"
+                  maxLength={40}
+                />
+              </label>
+
+              <label>
+                Mensaje especial
+                <textarea
+                  rows="2"
+                  value={regaloMensaje}
+                  onChange={(e) =>
+                    setRegaloMensaje(e.target.value.slice(0, MENSAJE_MAX))
+                  }
+                  placeholder="Escribe unas palabras para esa persona"
+                  maxLength={MENSAJE_MAX}
+                />
+                <small className="contador-mensaje">
+                  {regaloMensaje.length}/{MENSAJE_MAX} caracteres
+                </small>
+              </label>
+            </div>
+          )}
+
           {/* RESUMEN DE ESTE PRODUCTO */}
           <div className="resumen-producto">
             <div>
@@ -1429,6 +1553,10 @@ function Cotizador({
 
                   {producto.descripcion && (
                     <p>Detalles: {producto.descripcion}</p>
+                  )}
+
+                  {producto.esRegalo && (
+                    <p>🎁 Regalo para {producto.regaloPara}: “{producto.regaloMensaje}”</p>
                   )}
                 </article>
               ))}

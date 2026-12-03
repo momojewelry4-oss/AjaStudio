@@ -17,7 +17,7 @@ const TIKTOK = 'https://www.tiktok.com/@ajastudio';
 // Para cambiarla, cambia el nombre del archivo.
 // El archivo debe estar en public/images/
 // ─────────────────────────────────────────────
-const FOTO_PORTADA = `${BASE}images/persona-azul.webp`;
+const FOTO_PORTADA = `${BASE}images/portada-nueva.webp`;
 
 // ICONOS
 const IconoWhatsApp = () => (

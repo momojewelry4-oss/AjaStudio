@@ -629,3 +629,49 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* Regalo */
+.regalo-campos {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  background: #f8f3eb;
+}
+
+.regalo-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #493b36;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.regalo-campos input,
+.regalo-campos textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #ded4c9;
+  border-radius: 9px;
+  background: #fff;
+  color: #382c29;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.regalo-campos input:focus,
+.regalo-campos textarea:focus {
+  outline: 2px solid #c68b80;
+  outline-offset: 1px;
+}
+
+.contador-mensaje {
+  align-self: flex-end;
+  color: #887b73;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
