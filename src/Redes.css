@@ -1,0 +1,78 @@
+/* BOTÓN FLOTANTE DE WHATSAPP */
+
+.whatsapp-flotante {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 22px 13px 16px;
+  border-radius: 40px;
+  background: #25d366;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 26px #1a8f4a55;
+  transition: transform 0.25s, box-shadow 0.25s, background 0.25s;
+}
+
+.whatsapp-flotante svg {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.whatsapp-flotante:hover {
+  background: #1ebe5b;
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px #1a8f4a66;
+}
+
+.whatsapp-flotante:focus-visible {
+  outline: 3px solid var(--burgundy);
+  outline-offset: 3px;
+}
+
+/* REDES SOCIALES EN EL PIE DE PÁGINA */
+
+.redes-sociales {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.redes-sociales a {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #f2dfd5;
+  border-radius: 50%;
+  color: var(--cream);
+  transition: background 0.25s, color 0.25s, transform 0.25s;
+}
+
+.redes-sociales a:hover {
+  background: var(--cream);
+  color: var(--burgundy);
+  transform: translateY(-3px);
+}
+
+.redes-sociales svg {
+  width: 19px;
+  height: 19px;
+}
+
+@media (max-width: 600px) {
+  .whatsapp-flotante {
+    right: 14px;
+    bottom: 14px;
+    padding: 12px 18px 12px 14px;
+  }
+
+  .redes-sociales {
+    justify-content: center;
+  }
+}

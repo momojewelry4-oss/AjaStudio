@@ -161,6 +161,9 @@ const ENVIO_VACIO = {
   barrio: '',
 };
 
+// Número único de pedido (se usa en Google Sheets y en WhatsApp)
+const crearIdPedido = () => 'AJA-' + Date.now().toString(36).toUpperCase();
+
 function Cotizador({
   tipoInicial = 'personalizada',
   subcategoriaInicial = 'Bonitos y Gorditos',
@@ -197,6 +200,7 @@ function Cotizador({
   const [llaveCopiada, setLlaveCopiada] = useState(false);
   const [envio, setEnvio] = useState(ENVIO_VACIO);
   const [urlWhatsapp, setUrlWhatsapp] = useState('');
+  const [numeroPedido, setNumeroPedido] = useState('');
   const [estadoEnvio, setEstadoEnvio] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -430,31 +434,31 @@ function Cotizador({
     return carrito
       .map((p, i) => {
         const lineas = [
-          `${i + 1}. ${p.nombreTipo}${p.subcategoria ? ` · ${p.subcategoria}` : ''}`,
-          `   ${p.medida || `Talla ${p.talla}`} · ${p.cantidad} figura(s): ${
+          `${i + 1}. *${p.nombreTipo}*${p.subcategoria ? ` · ${p.subcategoria}` : ''}`,
+          `   • ${p.medida || `Talla ${p.talla}`} · ${p.cantidad} figura(s): ${
             p.precioFigura === null ? 'por cotizar' : dinero(p.precioFigura)
           }`,
-          `   ${p.base ? 'Con base circular negra' : 'Sin base'}`,
+          `   • ${p.base ? 'Con base circular negra' : 'Sin base'}`,
         ];
 
         p.llaveros.forEach((l, n) => {
           lineas.push(
-            `   Llavero ${n + 1}: "${l.nombre}" · ${
+            `   • Llavero ${n + 1} "${l.nombre}" (${
               l.material === 'cordon' ? 'cordón' : 'cinta'
-            } ${l.color} · herraje ${l.herraje.toLowerCase()}${
-              l.forma ? ` · ${l.forma.toLowerCase()}` : ''
-            }: ${dinero(PRECIOS.llavero)}`
+            } ${l.color}, herraje ${l.herraje.toLowerCase()}${
+              l.forma ? `, ${l.forma.toLowerCase()}` : ''
+            }): ${dinero(PRECIOS.llavero)}`
           );
         });
 
-        if (p.descripcion) lineas.push(`   Detalles: ${p.descripcion}`);
+        if (p.descripcion) lineas.push(`   • Detalles: ${p.descripcion}`);
 
         const urls = fotosPorProducto[p.id] || [];
         if (urls.length) {
-          lineas.push(`   Fotos de referencia:`);
-          urls.forEach((url) => lineas.push(`   ${url}`));
+          lineas.push(`   • Fotos de referencia:`);
+          urls.forEach((url) => lineas.push(`     ${url}`));
         } else if (p.fotos.length) {
-          lineas.push(`   ${p.fotos.length} foto(s) de referencia (las envío por aquí)`);
+          lineas.push(`   • ${p.fotos.length} foto(s) de referencia (las envío por aquí)`);
         }
 
         return lineas.join('\n');
@@ -462,26 +466,34 @@ function Cotizador({
       .join('\n\n');
   }
 
-  function construirMensaje(fotosPorProducto = {}, comprobanteUrl = '') {
-    const total = carritoTieneCotizacion
-      ? `Valores conocidos: ${dinero(totalConocido)} (hay figuras por cotizar)`
-      : `Total: ${dinero(totalConocido)}\nAnticipo (50 %): ${dinero(
+  function construirMensaje(fotosPorProducto = {}, comprobanteUrl = '', idPedido = '') {
+    const bloqueTotal = carritoTieneCotizacion
+      ? `💰 *Valores conocidos:* ${dinero(totalConocido)}\n   _(hay figuras por cotizar: me confirman el valor)_`
+      : `💰 *Total:* ${dinero(totalConocido)}\n💳 *Anticipo (50 %):* ${dinero(
           Math.ceil(totalConocido / 2)
         )}`;
 
     return [
-      '¡Hola, Ajá Studio! Acabo de hacer este pedido en la página:',
+      '✨ *AJÁ STUDIO* ✨',
+      `🧾 *Pedido ${idPedido}*`,
       '',
+      '¡Hola! 👋 Acabo de hacer mi pedido en la página y quiero confirmarlo:',
+      '',
+      '🎁 *MI PEDIDO*',
       construirDetalle(fotosPorProducto),
       '',
-      total,
+      '──────────────',
+      bloqueTotal,
       comprobanteUrl
-        ? `Comprobante del anticipo: ${comprobanteUrl}`
-        : 'Comprobante del anticipo: lo envío por aquí',
+        ? `🧾 *Comprobante:* ${comprobanteUrl}`
+        : '🧾 *Comprobante:* lo envío por aquí',
       '',
-      `Nombre: ${envio.nombre}`,
-      `Celular: ${envio.celular}`,
-      `Ciudad: ${envio.ciudad}`,
+      '📦 *DATOS DE ENVÍO*',
+      `👤 ${envio.nombre}`,
+      `📱 ${envio.celular}`,
+      `📍 ${envio.ciudad} · ${envio.barrio}`,
+      '',
+      '¡Gracias! Quedo pendiente 💛',
     ].join('\n');
   }
 
@@ -498,6 +510,9 @@ function Cotizador({
     }
 
     setEnviando(true);
+
+    // Número único del pedido (el mismo en la hoja y en WhatsApp)
+    const idPedido = crearIdPedido();
 
     // 1. Comprobante de pago (si falla, no seguimos para no perder el pago)
     let comprobanteUrl = '';
@@ -537,6 +552,7 @@ function Cotizador({
     setEstadoEnvio('Guardando tu pedido…');
 
     await guardarPedido({
+      idPedido,
       total: totalConocido,
       porCotizar: carritoTieneCotizacion,
       comprobante: comprobanteUrl,
@@ -572,9 +588,10 @@ function Cotizador({
     });
 
     // 4. Dejar listo el enlace de WhatsApp
+    setNumeroPedido(idPedido);
     setUrlWhatsapp(
       `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
-        construirMensaje(fotosPorProducto, comprobanteUrl)
+        construirMensaje(fotosPorProducto, comprobanteUrl, idPedido)
       )}`
     );
 
@@ -597,6 +614,7 @@ function Cotizador({
     setComprobante(null);
     setEnvio(ENVIO_VACIO);
     setUrlWhatsapp('');
+    setNumeroPedido('');
     setEstadoEnvio('');
     setMensaje('');
     setPaso('carrito');
@@ -1419,6 +1437,12 @@ function Cotizador({
                   <span className="flujo-check">✓</span>
 
                   <h4>¡Recibimos tu pedido!</h4>
+
+                  {numeroPedido && (
+                    <p className="flujo-nota">
+                      Número de pedido: <strong>{numeroPedido}</strong>
+                    </p>
+                  )}
 
                   <p className="flujo-texto">
                     Guardamos tu pedido y tus datos de envío. Falta un último
