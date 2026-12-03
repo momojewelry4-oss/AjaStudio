@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import './Cotizador.css';
 import './Pasos.css';
+import './Mostrario.css';
 
 const opcionesMascotas = [
   'Bonitos y Gorditos',
@@ -47,6 +48,91 @@ const MEDIDAS = {
     Cabezoncitos: { unica: '5 cm' },
   },
 };
+
+// ─────────────────────────────────────────────
+// MOSTRARIO DE LLAVEROS
+// Cada color tiene: nombre, "fondo" (color de respaldo) y "foto"
+// (nombre del archivo dentro de public/images/mostrario/).
+// Si la foto existe, se muestra; si no, se ve el color de respaldo.
+// ─────────────────────────────────────────────
+const BASE = import.meta.env.BASE_URL;
+const CARPETA_FOTOS = `${BASE}images/mostrario/`;
+
+const cuadros = (color) =>
+  `repeating-conic-gradient(${color} 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px`;
+
+const jaspeado = (base, motas) =>
+  `repeating-linear-gradient(45deg, ${base} 0 5px, ${motas} 5px 8px)`;
+
+const CORDONES = [
+  { nombre: 'Verde', fondo: '#2e9e4f', foto: 'cordon-verde.webp' },
+  { nombre: 'Celeste', fondo: '#7fd3f0', foto: 'cordon-celeste.webp' },
+  { nombre: 'Amarillo', fondo: '#f5d935', foto: 'cordon-amarillo.webp' },
+  { nombre: 'Azul jaspeado', fondo: jaspeado('#1f3fbf', '#0b1a5e'), foto: 'cordon-azul-jaspeado.webp' },
+  { nombre: 'Vinotinto jaspeado', fondo: jaspeado('#7a1f2e', '#2b0b12'), foto: 'cordon-vinotinto-jaspeado.webp' },
+  { nombre: 'Negro con blanco', fondo: jaspeado('#1c1c1c', '#e8e8e8'), foto: 'cordon-negro-con-blanco.webp' },
+  { nombre: 'Lila', fondo: '#b99be8', foto: 'cordon-lila.webp' },
+  { nombre: 'Fucsia', fondo: '#e8238f', foto: 'cordon-fucsia.webp' },
+  { nombre: 'Blanco jaspeado', fondo: jaspeado('#f3f3f3', '#8a8a8a'), foto: 'cordon-blanco-jaspeado.webp' },
+  { nombre: 'Beige', fondo: '#dcc7a1', foto: 'cordon-beige.webp' },
+  { nombre: 'Negro reflectivo', fondo: jaspeado('#111111', '#bdbdbd'), foto: 'cordon-negro-reflectivo.webp' },
+  { nombre: 'Rosado', fondo: '#f4a6c0', foto: 'cordon-rosado.webp' },
+  { nombre: 'Naranja', fondo: '#f58a1f', foto: 'cordon-naranja.webp' },
+];
+
+const CINTAS = [
+  { nombre: 'Rosado cuadros', fondo: cuadros('#f3b6c8'), foto: 'cinta-rosado-cuadros.webp' },
+  { nombre: 'Negro cuadros', fondo: cuadros('#1c1c1c'), foto: 'cinta-negro-cuadros.webp' },
+  { nombre: 'Azul cuadros', fondo: cuadros('#7fb3e6'), foto: 'cinta-azul-cuadros.webp' },
+  { nombre: 'Café cuadros', fondo: cuadros('#8b5a44'), foto: 'cinta-cafe-cuadros.webp' },
+  { nombre: 'Amarillo cuadros', fondo: cuadros('#f2d46a'), foto: 'cinta-amarillo-cuadros.webp' },
+  { nombre: 'Verde cuadros', fondo: cuadros('#2f8f6b'), foto: 'cinta-verde-cuadros.webp' },
+  { nombre: 'Gris cuadros', fondo: cuadros('#9a9a9a'), foto: 'cinta-gris-cuadros.webp' },
+  { nombre: 'Rojo cuadros', fondo: cuadros('#d23a3a'), foto: 'cinta-rojo-cuadros.webp' },
+];
+
+const LETRAS = [
+  { nombre: 'Plateadas', fondo: 'linear-gradient(135deg, #f4f4f4, #9a9a9a)', foto: 'letras-plateadas.webp' },
+  { nombre: 'Doradas', fondo: 'linear-gradient(135deg, #f7e08a, #c9971c)', foto: 'letras-doradas.webp' },
+  {
+    nombre: 'Pasteles (colores sorpresa)',
+    fondo: 'conic-gradient(#f7a8c4, #ffe29a, #a9e3c2, #a8c8f7, #d2b2f5, #f7a8c4)',
+    foto: 'letras-pasteles.webp',
+  },
+];
+
+// Muestrario de colores para elegir con un clic
+function Mostrario({ opciones, valor, onElegir, nombre }) {
+  return (
+    <div className="mostrario" role="radiogroup" aria-label={nombre}>
+      {opciones.map((op) => (
+        <button
+          type="button"
+          key={op.nombre}
+          role="radio"
+          aria-checked={valor === op.nombre}
+          className={`muestra ${valor === op.nombre ? 'activa' : ''}`}
+          onClick={() => onElegir(op.nombre)}
+          title={op.nombre}
+        >
+          <span className="muestra-color" style={{ background: op.fondo }}>
+            {op.foto && (
+              <img
+                src={`${CARPETA_FOTOS}${op.foto}`}
+                alt=""
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+            )}
+          </span>
+          <small>{op.nombre}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 // TIEMPOS DE ENTREGA (días hábiles desde el anticipo)
 function tiempoEntrega(tipo, subcategoria) {
@@ -143,6 +229,7 @@ const crearLlavero = () => ({
   nombre: '',
   material: 'cordon',
   color: '',
+  letras: 'Plateadas',
   herraje: 'Plateado',
   forma: 'Circular',
 });
@@ -184,7 +271,7 @@ function Cotizador({
   const [llaveros, setLlaveros] = useState([]);
 
   // BASE (opcional, sin costo)
-  const [conBase, setConBase] = useState(true);
+  const [conBase, setConBase] = useState(false);
 
   // DESCRIPCIÓN Y FOTOGRAFÍAS
   const [descripcion, setDescripcion] = useState('');
@@ -217,7 +304,7 @@ function Cotizador({
     setCantidad(1);
     setConLlavero(false);
     setLlaveros([]);
-    setConBase(true);
+    setConBase(false);
     setDescripcion('');
     setFotos([]);
   }
@@ -252,6 +339,7 @@ function Cotizador({
 
   // LLAVEROS
   function activarLlavero(activo) {
+    if (activo && conBase) return; // base y llavero no se combinan
     setConLlavero(activo);
     if (activo && llaveros.length === 0) setLlaveros([crearLlavero()]);
   }
@@ -306,7 +394,7 @@ function Cotizador({
 
       const sinColor = llaveros.findIndex((l) => !l.color.trim());
       if (sinColor !== -1) {
-        setMensaje(`Indica el color del llavero ${sinColor + 1}.`);
+        setMensaje(`Elige el color del llavero ${sinColor + 1}.`);
         return;
       }
     }
@@ -445,7 +533,7 @@ function Cotizador({
           lineas.push(
             `   • Llavero ${n + 1} "${l.nombre}" (${
               l.material === 'cordon' ? 'cordón' : 'cinta'
-            } ${l.color}, herraje ${l.herraje.toLowerCase()}${
+            } ${l.color}, letras ${l.letras.toLowerCase()}, herraje ${l.herraje.toLowerCase()}${
               l.forma ? `, ${l.forma.toLowerCase()}` : ''
             }): ${dinero(PRECIOS.llavero)}`
           );
@@ -580,6 +668,7 @@ function Cotizador({
           nombre: l.nombre,
           material: l.material === 'cordon' ? 'cordón' : 'cinta',
           color: l.color,
+          letras: l.letras,
           herraje: l.herraje,
           forma: l.forma,
         })),
@@ -806,16 +895,21 @@ function Cotizador({
           </p>
 
           {/* BASE OPCIONAL */}
-          <label className="incluye-base">
+          <label className={`incluye-base ${conLlavero ? 'bloqueada' : ''}`}>
             <input
               type="checkbox"
               checked={conBase}
+              disabled={conLlavero}
               onChange={(e) => setConBase(e.target.checked)}
             />
 
             <div>
               <strong>Quiero la base circular negra</strong>
-              <p>Es opcional y no tiene costo adicional.</p>
+              <p>
+                {conLlavero
+                  ? 'No se puede combinar con llaveros. Quita los llaveros para elegirla.'
+                  : 'Es opcional, no tiene costo adicional y no se combina con llaveros.'}
+              </p>
             </div>
           </label>
 
@@ -831,16 +925,21 @@ function Cotizador({
             </div>
           </div>
 
-          <label className="opcion-checkbox">
+          <label className={`opcion-checkbox ${conBase ? 'bloqueada' : ''}`}>
             <input
               type="checkbox"
               checked={conLlavero}
+              disabled={conBase}
               onChange={(e) => activarLlavero(e.target.checked)}
             />
 
             <span>
               <strong>Quiero agregar llaveros personalizados</strong>
-              <small>{dinero(PRECIOS.llavero)} cada llavero</small>
+              <small>
+                {conBase
+                  ? 'No se puede combinar con la base. Desmarca la base para elegirlos.'
+                  : `${dinero(PRECIOS.llavero)} cada llavero · no se combina con la base`}
+              </small>
             </span>
           </label>
 
@@ -886,22 +985,9 @@ function Cotizador({
                           cambiarLlavero(llavero.id, 'material', e.target.value)
                         }
                       >
-                        <option value="cordon">Cordón · 13 colores</option>
-                        <option value="cinta">Cinta · 6 colores</option>
+                        <option value="cordon">Cordón · {CORDONES.length} colores</option>
+                        <option value="cinta">Cinta · {CINTAS.length} colores</option>
                       </select>
-                    </label>
-
-                    <label>
-                      Color elegido
-
-                      <input
-                        type="text"
-                        value={llavero.color}
-                        onChange={(e) =>
-                          cambiarLlavero(llavero.id, 'color', e.target.value)
-                        }
-                        placeholder="Escribe el color"
-                      />
                     </label>
 
                     <label>
@@ -934,6 +1020,35 @@ function Cotizador({
                         </select>
                       </label>
                     )}
+
+                    {/* MOSTRARIO DE COLORES */}
+                    <div className="campo-completo sin-margen">
+                      {llavero.material === 'cordon'
+                        ? 'Color del cordón'
+                        : 'Color de la cinta'}
+
+                      <Mostrario
+                        nombre="Color del llavero"
+                        opciones={llavero.material === 'cordon' ? CORDONES : CINTAS}
+                        valor={llavero.color}
+                        onElegir={(color) =>
+                          cambiarLlavero(llavero.id, 'color', color)
+                        }
+                      />
+                    </div>
+
+                    <div className="campo-completo sin-margen">
+                      Acabado de las letras
+
+                      <Mostrario
+                        nombre="Acabado de las letras"
+                        opciones={LETRAS}
+                        valor={llavero.letras}
+                        onElegir={(letras) =>
+                          cambiarLlavero(llavero.id, 'letras', letras)
+                        }
+                      />
+                    </div>
                   </div>
                 </div>
               ))}
@@ -947,9 +1062,9 @@ function Cotizador({
               </button>
 
               <p className="nota-campo">
-                Puedes elegir entre 13 colores de cordón o 6 colores
-                de cinta. Las letras son plateadas y los herrajes
-                pueden ser plateados o dorados.
+                Elige el color en el mostrario, el acabado de las letras
+                y el color del herraje (plateado o dorado). Los pasteles
+                se envían en colores sorpresa.
               </p>
             </div>
           )}
@@ -1106,7 +1221,7 @@ function Cotizador({
                       <span>
                         Llavero {i + 1}: “{llavero.nombre}” ·{' '}
                         {llavero.material === 'cordon' ? 'cordón' : 'cinta'}{' '}
-                        {llavero.color} · {llavero.herraje.toLowerCase()}
+                        {llavero.color} · letras {llavero.letras.toLowerCase()} · {llavero.herraje.toLowerCase()}
                         {llavero.forma ? ` · ${llavero.forma.toLowerCase()}` : ''}
                       </span>
                       <span>{dinero(PRECIOS.llavero)}</span>
