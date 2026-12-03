@@ -1,0 +1,274 @@
+/* ─────────────────────────────────────────────
+   PASOS DEL PEDIDO: pago → envío → WhatsApp
+   ───────────────────────────────────────────── */
+
+.flujo-pedido {
+  margin-top: 22px;
+  padding-top: 22px;
+  border-top: 1px solid #e9dfd5;
+}
+
+.flujo-pedido h4 {
+  margin: 0 0 8px;
+  font-family: Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: #382c29;
+}
+
+/* Indicador de pasos */
+.flujo-pasos {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.flujo-pasos li {
+  flex: 1;
+  padding: 8px 4px;
+  border-radius: 30px;
+  background: #f1ebe2;
+  color: #9a8980;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.flujo-pasos li.activo {
+  background: #733c43;
+  color: #fff;
+}
+
+.flujo-pasos li.hecho {
+  background: #dce5d2;
+  color: #4a5a47;
+}
+
+/* Textos */
+.flujo-texto {
+  margin: 0 0 14px;
+  color: #6b5f58;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.flujo-nota {
+  margin: 10px 0 0;
+  color: #887b73;
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+/* Llave Bre-B */
+.llave-breb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px dashed #a9bba0;
+  border-radius: 12px;
+  background: #edf1e8;
+}
+
+.llave-breb strong {
+  color: #4a5a47;
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+
+.llave-breb button {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 30px;
+  background: #733c43;
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.llave-breb button:hover {
+  background: #592e35;
+}
+
+/* Monto del anticipo */
+.pago-monto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f8ece9;
+}
+
+.pago-monto span {
+  color: #6b5752;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.pago-monto strong {
+  color: #753f43;
+  font-family: Georgia, serif;
+  font-size: 1.25rem;
+}
+
+/* Campo para adjuntar comprobante */
+.flujo-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  color: #493b36;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.flujo-campo input[type='file'] {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #ded4c9;
+  border-radius: 9px;
+  background: #fff;
+  color: #382c29;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+/* Formulario de envío */
+.envio-form {
+  display: grid;
+  gap: 14px;
+}
+
+.envio-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: #493b36;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.envio-form input,
+.envio-form select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #ded4c9;
+  border-radius: 9px;
+  background: #fff;
+  color: #382c29;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+.envio-form input:focus,
+.envio-form select:focus {
+  outline: 2px solid #c68b80;
+  outline-offset: 1px;
+}
+
+.fila-doble {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 12px;
+}
+
+/* Mensajes de estado o error */
+.pedido-estado {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f8ece9;
+  color: #733c43;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* Botones de navegación */
+.flujo-botones {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  margin-top: 22px;
+}
+
+.flujo-botones .cotizador-agregar {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+}
+
+.flujo-volver {
+  padding: 14px 18px;
+  border: 1px solid #733c43;
+  border-radius: 30px;
+  background: transparent;
+  color: #733c43;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.flujo-volver:hover {
+  background: #f8ece9;
+}
+
+.flujo-volver:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Pedido enviado */
+.flujo-listo {
+  text-align: center;
+}
+
+.flujo-check {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #dce5d2;
+  color: #4a5a47;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.flujo-listo .cotizador-agregar {
+  margin-top: 18px;
+}
+
+.flujo-otro {
+  width: 100%;
+  margin-top: 10px;
+}
+
+@media (max-width: 520px) {
+  .fila-doble {
+    grid-template-columns: 1fr;
+  }
+
+  .flujo-pasos li {
+    font-size: 0.65rem;
+  }
+}
