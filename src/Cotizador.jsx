@@ -1046,13 +1046,13 @@ function Cotizador({
                 />
 
                 <button
-                  type="button"
-                  className="pedido-enviar"
-                  onClick={enviarPedido}
-                  disabled={enviando}
-                >
-                  {enviando ? 'Enviando…' : 'Enviar pedido por WhatsApp ↗'}
-                </button>
+  type="button"
+  className="cotizador-agregar"
+  onClick={enviarPedido}
+  disabled={enviando}
+>
+  {enviando ? 'Enviando…' : 'Enviar pedido por WhatsApp ↗'}
+</button>
 
                 {estadoEnvio && (
                   <p className="pedido-estado" role="status">{estadoEnvio}</p>

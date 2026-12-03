@@ -548,3 +548,13 @@
   color: #6b5f58;
   font-weight: 500;
 }
+/* Botón de enviar pedido: mismo estilo que "Agregar al carrito" */
+.pedido-datos .cotizador-agregar {
+  margin-top: 8px;
+}
+
+.cotizador-agregar:disabled {
+  opacity: .6;
+  cursor: wait;
+  transform: none;
+}
