@@ -11,7 +11,7 @@ import './Descuento.css';
 //   (no importa si la escribe en mayúsculas o minúsculas).
 // PORCENTAJE_DESCUENTO: el % que se descuenta del total.
 // ═════════════════════════════════════════════════════════════
-const CODIGO_DESCUENTO = 'AJA10';
+const CODIGO_DESCUENTO = 'AGENDA30';
 const PORCENTAJE_DESCUENTO = 10;
 // ═════════════════════════════════════════════════════════════
 
