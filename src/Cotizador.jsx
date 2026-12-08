@@ -2,6 +2,18 @@ import { useEffect, useState } from 'react';
 import './Cotizador.css';
 import './Pasos.css';
 import './Mostrario.css';
+import './Descuento.css';
+
+// ═════════════════════════════════════════════════════════════
+// ✏️ CÓDIGO DE DESCUENTO  ←←← CAMBIA AQUÍ
+// ─────────────────────────────────────────────────────────────
+// CODIGO_DESCUENTO: la palabra que escribe el cliente
+//   (no importa si la escribe en mayúsculas o minúsculas).
+// PORCENTAJE_DESCUENTO: el % que se descuenta del total.
+// ═════════════════════════════════════════════════════════════
+const CODIGO_DESCUENTO = 'AJA10';
+const PORCENTAJE_DESCUENTO = 10;
+// ═════════════════════════════════════════════════════════════
 
 // Estilos de cada línea
 const opcionesMascotas = ['Bonitos y Gorditos', 'Realistas', 'Cabezoncitos'];
@@ -15,6 +27,10 @@ const TALLAS_PERSONA = [
 
 // Máximo de caracteres del mensaje de regalo (cuenta espacios)
 const MENSAJE_MAX = 60;
+
+// Tamaño máximo (en cm) para que la figura pueda ser llavero.
+// Las figuras más grandes NO pueden ser llavero (sí pueden llevar llavero accesorio).
+const LLAVERO_CM_MAX = 9;
 
 // ─────────────────────────────────────────────
 // PRECIOS Y FÓRMULAS
@@ -171,7 +187,7 @@ const LETRAS = [
   { nombre: 'Plateadas', fondo: 'linear-gradient(135deg, #f4f4f4, #9a9a9a)', foto: 'letras-plateadas.webp' },
   { nombre: 'Doradas', fondo: 'linear-gradient(135deg, #f7e08a, #c9971c)', foto: 'letras-doradas.webp' },
   {
-    nombre: 'Pasteles (colores sorpresa)',
+    nombre: 'Pasteles (verde, amarillo, azul, rosa, morado y otros)',
     fondo: 'conic-gradient(#f7a8c4, #ffe29a, #a9e3c2, #a8c8f7, #d2b2f5, #f7a8c4)',
     foto: 'letras-pasteles.webp',
   },
@@ -343,6 +359,11 @@ function Cotizador({
   const [carrito, setCarrito] = useState([]);
   const [mensaje, setMensaje] = useState('');
 
+  // CÓDIGO DE DESCUENTO
+  const [codigoEscrito, setCodigoEscrito] = useState('');
+  const [descuentoActivo, setDescuentoActivo] = useState(false);
+  const [mensajeCodigo, setMensajeCodigo] = useState('');
+
   // PASOS DEL PEDIDO: carrito → pago → envio → listo
   const [paso, setPaso] = useState('carrito');
   const [comprobante, setComprobante] = useState(null);
@@ -376,7 +397,7 @@ function Cotizador({
     setRegaloMensaje('');
   }
 
-  // CUANDO ELIGEN "COTIZAR" EN UNA LÍNEA:
+  // CUANDO ELIGEN "CÓMO QUIERO LA MÍA" EN UNA LÍNEA:
   // ACTUALIZAR EL FORMULARIO SIN BORRAR EL CARRITO.
   useEffect(() => {
     const sub = normalizarSub(tipoInicial, subcategoriaInicial);
@@ -415,6 +436,14 @@ function Cotizador({
   const cm = medida === 'otra' ? Number(otraMedida) : Number(medida);
   const cmValido = Number.isFinite(cm) && cm >= CM_MIN && cm <= CM_MAX;
 
+  // ¿La figura es muy grande para ser llavero? (más de 9 cm)
+  const tamanoGrande = medidaLibre && Number.isFinite(cm) && cm > LLAVERO_CM_MAX;
+
+  // Si cambian a un tamaño grande, se quita la opción de figura-llavero
+  useEffect(() => {
+    if (tamanoGrande && figuraLlavero) setFiguraLlavero(false);
+  }, [tamanoGrande, figuraLlavero]);
+
   const precioFigura = calcularPrecioFigura({
     tipo,
     cm,
@@ -434,9 +463,9 @@ function Cotizador({
 
   const unidad = unidadTexto(tipo, subcategoria, cantidad);
 
-  // FIGURA COMO LLAVERO Y BASE: no se combinan
+  // FIGURA COMO LLAVERO: no se combina con la base ni con tamaños grandes
   function activarFiguraLlavero(activo) {
-    if (activo && conBase) return;
+    if (activo && (conBase || tamanoGrande)) return;
     setFiguraLlavero(activo);
   }
 
@@ -478,6 +507,11 @@ function Cotizador({
 
     if (medidaLibre && !cmValido) {
       setMensaje(`Indica una medida válida para tu figura (entre ${CM_MIN} y ${CM_MAX} cm).`);
+      return;
+    }
+
+    if (figuraLlavero && tamanoGrande) {
+      setMensaje(`Las figuras de más de ${LLAVERO_CM_MAX} cm no pueden ser llavero.`);
       return;
     }
 
@@ -581,6 +615,7 @@ function Cotizador({
     (producto) => producto.precioFigura === null
   );
 
+  // Subtotal (antes del descuento)
   const totalConocido = carrito.reduce(
     (total, producto) =>
       total +
@@ -589,6 +624,40 @@ function Cotizador({
       producto.precioFiguraLlavero,
     0
   );
+
+  // Descuento, total final y anticipo (50 % del total con descuento)
+  const valorDescuento = descuentoActivo
+    ? Math.round((totalConocido * PORCENTAJE_DESCUENTO) / 100)
+    : 0;
+  const totalFinal = totalConocido - valorDescuento;
+  const anticipo = Math.ceil(totalFinal / 2);
+
+  // ─────────────────────────────────────────
+  // CÓDIGO DE DESCUENTO
+  // ─────────────────────────────────────────
+  function aplicarCodigo() {
+    const escrito = codigoEscrito.trim().toUpperCase();
+
+    if (!escrito) {
+      setDescuentoActivo(false);
+      setMensajeCodigo('Escribe tu código de descuento.');
+      return;
+    }
+
+    if (escrito === CODIGO_DESCUENTO.trim().toUpperCase()) {
+      setDescuentoActivo(true);
+      setMensajeCodigo(`¡Código aplicado! ${PORCENTAJE_DESCUENTO} % de descuento.`);
+    } else {
+      setDescuentoActivo(false);
+      setMensajeCodigo('Ese código no es válido. Revísalo e inténtalo de nuevo.');
+    }
+  }
+
+  function quitarCodigo() {
+    setDescuentoActivo(false);
+    setCodigoEscrito('');
+    setMensajeCodigo('');
+  }
 
   // ─────────────────────────────────────────
   // PASOS: PAGO → ENVÍO → WHATSAPP
@@ -683,11 +752,17 @@ function Cotizador({
   }
 
   function construirMensaje(fotosPorProducto = {}, comprobanteUrl = '', idPedido = '') {
+    // Líneas del descuento (solo si hay código aplicado)
+    const bloqueDescuento = descuentoActivo
+      ? [
+          `🏷️ *Subtotal:* ${dinero(totalConocido)}`,
+          `🎟️ *Código ${CODIGO_DESCUENTO.trim().toUpperCase()} (-${PORCENTAJE_DESCUENTO} %):* -${dinero(valorDescuento)}`,
+        ]
+      : [];
+
     const bloqueTotal = carritoTieneCotizacion
-      ? `💰 *Valores conocidos:* ${dinero(totalConocido)}\n   _(hay figuras por cotizar: me confirman el valor)_`
-      : `💰 *Total:* ${dinero(totalConocido)}\n💳 *Anticipo (50 %):* ${dinero(
-          Math.ceil(totalConocido / 2)
-        )}`;
+      ? `💰 *Valores conocidos:* ${dinero(totalFinal)}\n   _(hay figuras por cotizar: me confirman el valor)_`
+      : `💰 *Total:* ${dinero(totalFinal)}\n💳 *Anticipo (50 %):* ${dinero(anticipo)}`;
 
     return [
       '✨ *AJÁ STUDIO* ✨',
@@ -699,6 +774,7 @@ function Cotizador({
       construirDetalle(fotosPorProducto),
       '',
       '──────────────',
+      ...bloqueDescuento,
       bloqueTotal,
       comprobanteUrl
         ? `🧾 *Comprobante:* ${comprobanteUrl}`
@@ -769,7 +845,11 @@ function Cotizador({
 
     await guardarPedido({
       idPedido,
-      total: totalConocido,
+      subtotal: totalConocido,
+      codigoDescuento: descuentoActivo ? CODIGO_DESCUENTO.trim().toUpperCase() : '',
+      porcentajeDescuento: descuentoActivo ? PORCENTAJE_DESCUENTO : 0,
+      descuento: valorDescuento,
+      total: totalFinal,
       porCotizar: carritoTieneCotizacion,
       comprobante: comprobanteUrl,
       envio: {
@@ -840,10 +920,16 @@ function Cotizador({
     setNumeroPedido('');
     setEstadoEnvio('');
     setMensaje('');
+    setCodigoEscrito('');
+    setDescuentoActivo(false);
+    setMensajeCodigo('');
     setPaso('carrito');
   }
 
   const indicePaso = { pago: 0, envio: 1, listo: 2 }[paso];
+
+  // Bloqueos de la figura-llavero
+  const figuraLlaveroBloqueada = conBase || tamanoGrande;
 
   return (
     <section className="cotizador-section" id="cotizador">
@@ -1061,20 +1147,22 @@ function Cotizador({
           </p>
 
           {/* FIGURITA CONVERTIDA EN LLAVERO */}
-          <label className={`opcion-checkbox figura-llavero ${conBase ? 'bloqueada' : ''}`}>
+          <label className={`opcion-checkbox figura-llavero ${figuraLlaveroBloqueada ? 'bloqueada' : ''}`}>
             <input
               type="checkbox"
               checked={figuraLlavero}
-              disabled={conBase}
+              disabled={figuraLlaveroBloqueada}
               onChange={(e) => activarFiguraLlavero(e.target.checked)}
             />
 
             <span>
               <strong>Quiero que mi figurita sea un llavero</strong>
               <small>
-                {conBase
-                  ? 'No se puede combinar con la base. Desmarca la base para elegir esta opción.'
-                  : `${dinero(PRECIO_LLAVERO)} por figura · la figura lleva argolla y no lleva base`}
+                {tamanoGrande
+                  ? `Las figuras de más de ${LLAVERO_CM_MAX} cm no pueden ser llavero. Sí puedes agregar un llavero como accesorio adicional en el paso 02.`
+                  : conBase
+                    ? 'No se puede combinar con la base. Desmarca la base para elegir esta opción.'
+                    : `${dinero(PRECIO_LLAVERO)} por figura · la figura lleva argolla y no lleva base`}
               </small>
             </span>
           </label>
@@ -1175,6 +1263,13 @@ function Cotizador({
           {conBase && conLlavero && (
             <p className="advertencia-llavero" role="alert">
               ⚠ El llavero será un accesorio adicional y no hará parte de la figurita.
+            </p>
+          )}
+
+          {/* AVISO: figura grande + llavero accesorio */}
+          {tamanoGrande && conLlavero && (
+            <p className="advertencia-llavero" role="alert">
+              ⚠ Como tu figura mide más de {LLAVERO_CM_MAX} cm, el llavero será un accesorio adicional y no hará parte de la figurita.
             </p>
           )}
 
@@ -1296,8 +1391,8 @@ function Cotizador({
               <p className="nota-campo">
                 Cada llavero lleva cordón y cinta: elige el color de cada uno
                 en el mostrario, el acabado de las letras y el color del
-                herraje (plateado o dorado). Los pasteles se envían en
-                colores sorpresa.
+                herraje (plateado o dorado). Las letras pasteles vienen en
+                colores verde, amarillo, azul, rosa y morado pastel, entre otros.
               </p>
             </div>
           )}
@@ -1563,14 +1658,81 @@ function Cotizador({
             </div>
           )}
 
+          {/* CÓDIGO DE DESCUENTO */}
+          {carrito.length > 0 && paso === 'carrito' && (
+            <div className="descuento-caja">
+              {descuentoActivo ? (
+                <div className="descuento-aplicado">
+                  <span>
+                    🎟️ Código {CODIGO_DESCUENTO.trim().toUpperCase()} aplicado (-{PORCENTAJE_DESCUENTO} %)
+                  </span>
+                  <button type="button" onClick={quitarCodigo}>
+                    Quitar
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <span>¿Tienes un código de descuento?</span>
+
+                  <div className="descuento-fila">
+                    <input
+                      type="text"
+                      value={codigoEscrito}
+                      onChange={(e) => setCodigoEscrito(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          aplicarCodigo();
+                        }
+                      }}
+                      placeholder="Escribe tu código"
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                    />
+
+                    <button type="button" onClick={aplicarCodigo}>
+                      Aplicar
+                    </button>
+                  </div>
+
+                  {mensajeCodigo && (
+                    <p className="descuento-mensaje error" role="status">
+                      {mensajeCodigo}
+                    </p>
+                  )}
+                </>
+              )}
+
+              {descuentoActivo && mensajeCodigo && (
+                <p className="descuento-mensaje ok" role="status">
+                  {mensajeCodigo}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* TOTAL */}
           {carrito.length > 0 && (
             <div className="carrito-total">
+              {descuentoActivo && (
+                <>
+                  <div className="carrito-subtotal">
+                    <span>Subtotal</span>
+                    <strong>{dinero(totalConocido)}</strong>
+                  </div>
+
+                  <div className="carrito-descuento">
+                    <span>Descuento ({PORCENTAJE_DESCUENTO} %)</span>
+                    <strong>-{dinero(valorDescuento)}</strong>
+                  </div>
+                </>
+              )}
+
               <div>
                 <span>
                   {carritoTieneCotizacion ? 'Valores conocidos' : 'Total'}
                 </span>
-                <strong>{dinero(totalConocido)}</strong>
+                <strong>{dinero(totalFinal)}</strong>
               </div>
 
               {carritoTieneCotizacion ? (
@@ -1583,7 +1745,7 @@ function Cotizador({
                 <>
                   <div className="carrito-anticipo">
                     <span>Anticipo para empezar (50 %)</span>
-                    <strong>{dinero(Math.ceil(totalConocido / 2))}</strong>
+                    <strong>{dinero(anticipo)}</strong>
                   </div>
 
                   <p>
@@ -1656,7 +1818,7 @@ function Cotizador({
                   ) : (
                     <div className="pago-monto">
                       <span>Anticipo a pagar (50 %)</span>
-                      <strong>{dinero(Math.ceil(totalConocido / 2))}</strong>
+                      <strong>{dinero(anticipo)}</strong>
                     </div>
                   )}
 

@@ -65,7 +65,7 @@ const LINEAS = [
     etiqueta: 'QUÉ INCLUYE',
     incluye: ['Desde 7.5 cm', 'Tú eliges los cm', 'Pintada a mano', 'Envío incluido', 'Entrega en 6 días hábiles'],
     tipoCotizador: 'personas',
-    boton: 'Cotizar mi figura ↗',
+    boton: 'Quiero la mía ↗',
   },
   {
     id: 'mascotas',
@@ -96,7 +96,7 @@ const LINEAS = [
     etiqueta: 'CREA DESDE CERO',
     incluye: ['Personajes especiales', 'Medidas a tu gusto', 'Envío incluido', 'Entrega en 8 a 10 días hábiles'],
     tipoCotizador: 'personalizada',
-    boton: 'Cotizar mi idea ↗',
+    boton: 'Quiero la mía ↗',
   },
 ];
 
@@ -183,7 +183,7 @@ function App() {
     }
   }, [lineaAbierta]);
 
-  // El cotizador permanece oculto hasta que eligen "Cotizar"
+  // El cotizador permanece oculto hasta que eligen "Quiero la mía"
   const [cotizadorVisible, setCotizadorVisible] = useState(false);
 
   // Abre el cotizador con la categoría y subcategoría elegidas
@@ -192,6 +192,21 @@ function App() {
     setSubcategoriaCotizador(subcategoria);
     setCotizadorVisible(true);
     setSeleccionCotizador((actual) => actual + 1);
+  }
+
+  // Botón "Hacer un pedido" de la barra superior:
+  // lleva directo al cotizador (lo abre si todavía está oculto)
+  function irAlCotizador(e) {
+    e.preventDefault();
+
+    if (cotizadorVisible) {
+      // Ya está abierto: solo bajamos hasta él (sin borrar lo que lleven)
+      document
+        .getElementById('cotizador')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      abrirCotizador('personas', 'Individual');
+    }
   }
 
   // Cuando se abre el cotizador, bajar hasta él
@@ -231,7 +246,8 @@ function App() {
           <a href="#como-pedir">Cómo pedir</a>
         </nav>
 
-        <a className="nav-button" href="#productos">
+        {/* Lleva directamente al cotizador */}
+        <a className="nav-button" href="#cotizador" onClick={irAlCotizador}>
           Hacer un pedido ↗
         </a>
       </header>
@@ -445,9 +461,8 @@ function App() {
                       );
                     }}
                   >
-                    {listaEstilos
-                      ? `Cotizar ${estilos[linea.id]} ↗`
-                      : linea.boton}
+                    {/* TEXTO DEL BOTÓN: cámbialo aquí si quieres */}
+                    Quiero la mía ↗
                   </a>
 
                   <a href="#como-pedir" className="button button-light">
@@ -460,7 +475,7 @@ function App() {
         })}
       </section>
 
-      {/* COTIZADOR (solo aparece al dar clic en "Cotizar") */}
+      {/* COTIZADOR (solo aparece al dar clic en "uiero la mía" o "Hacer un pedido") */}
       {cotizadorVisible && (
         <Cotizador
           tipoInicial={tipoCotizador}
