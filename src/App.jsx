@@ -63,7 +63,7 @@ const LINEAS = [
     descripcion:
       'Creamos una figura inspirada en esa persona especial, o en una pareja. Tú eliges el tamaño en centímetros. Comparte tus fotografías y cuéntanos cómo quieres que la representemos.',
     etiqueta: 'QUÉ INCLUYE',
-    incluye: ['Desde 7.5 cm', 'Tú eliges los cm', 'Pintada a mano', 'Envío incluido', 'Entrega en 6 días hábiles'],
+    incluye: ['Desde 7.5 cm', 'Tú eliges los cm', 'Pintada a mano', 'Envío incluido', 'Entrega en 7 días hábiles'],
     tipoCotizador: 'personas',
     boton: 'Quiero la mía ↗',
   },
@@ -94,7 +94,7 @@ const LINEAS = [
     descripcion:
       '¿Tienes una idea que no encaja en nuestras otras líneas? Cuéntanos qué imaginas y creemos algo especial.',
     etiqueta: 'CREA DESDE CERO',
-    incluye: ['Personajes especiales', 'Medidas a tu gusto', 'Envío incluido', 'Entrega en 8 a 10 días hábiles'],
+    incluye: ['Personajes especiales', 'Medidas a tu gusto', 'Envío incluido', 'Entrega en 9 a 11 días hábiles'],
     tipoCotizador: 'personalizada',
     boton: 'Quiero la mía ↗',
   },

@@ -3,6 +3,15 @@ import './Cotizador.css';
 import './Pasos.css';
 import './Mostrario.css';
 import './Descuento.css';
+import CalendarioEntrega from './CalendarioEntrega';
+import {
+  aClave,
+  deClave,
+  fechaDeEntrega,
+  hoy,
+  textoFecha,
+  useDiasBloqueados,
+} from './fechas';
 
 // ═════════════════════════════════════════════════════════════
 // ✏️ CÓDIGO DE DESCUENTO  ←←← CAMBIA AQUÍ
@@ -11,7 +20,7 @@ import './Descuento.css';
 //   (no importa si la escribe en mayúsculas o minúsculas).
 // PORCENTAJE_DESCUENTO: el % que se descuenta del total.
 // ═════════════════════════════════════════════════════════════
-const CODIGO_DESCUENTO = 'AGENDA30';
+const CODIGO_DESCUENTO = 'AJA10';
 const PORCENTAJE_DESCUENTO = 10;
 // ═════════════════════════════════════════════════════════════
 
@@ -228,9 +237,17 @@ function Mostrario({ opciones, valor, onElegir, nombre }) {
 
 // TIEMPOS DE ENTREGA (días hábiles desde el anticipo)
 function tiempoEntrega(tipo, subcategoria) {
-  if (tipo === 'personalizada') return '8 a 10 días hábiles';
-  if (tipo === 'mascotas' && subcategoria !== 'Realistas') return '4 días hábiles';
-  return '6 días hábiles';
+  if (tipo === 'personalizada') return '9 a 11 días hábiles';
+  if (tipo === 'mascotas' && subcategoria !== 'Realistas') return '5 días hábiles';
+  return '7 días hábiles';
+}
+
+// Los mismos tiempos, pero como número para el calendario.
+// En "9 a 11 días" se usa el más largo (11) para no prometer de más.
+function diasProduccion(tipo, subcategoria) {
+  if (tipo === 'personalizada') return 11;
+  if (tipo === 'mascotas' && subcategoria !== 'Realistas') return 5;
+  return 7;
 }
 
 // ─────────────────────────────────────────────
@@ -339,9 +356,13 @@ function Cotizador({
   const [herrajeFigura, setHerrajeFigura] = useState('Plateado');
   const [formaFigura, setFormaFigura] = useState('Circular');
 
+  // Respuesta obligatoria: '' (sin elegir), 'si' o 'no'
+  const [respFiguraLlavero, setRespFiguraLlavero] = useState('');
+
   // LLAVEROS ACCESORIOS (puede haber varios, cada uno con su nombre)
   const [conLlavero, setConLlavero] = useState(false);
   const [llaveros, setLlaveros] = useState([]);
+  const [respLlaveros, setRespLlaveros] = useState(''); // '', 'si' o 'no'
 
   // BASE (opcional, sin costo)
   const [conBase, setConBase] = useState(false);
@@ -363,6 +384,11 @@ function Cotizador({
   const [codigoEscrito, setCodigoEscrito] = useState('');
   const [descuentoActivo, setDescuentoActivo] = useState(false);
   const [mensajeCodigo, setMensajeCodigo] = useState('');
+
+  // FECHA EN LA QUE EL CLIENTE NECESITA EL PEDIDO (opcional)
+  // y días bloqueados que se leen de tu hoja de Google Sheets
+  const [fechaEntrega, setFechaEntrega] = useState('');
+  const bloqueados = useDiasBloqueados();
 
   // PASOS DEL PEDIDO: carrito → pago → envio → listo
   const [paso, setPaso] = useState('carrito');
@@ -387,8 +413,10 @@ function Cotizador({
     setFiguraLlavero(false);
     setHerrajeFigura('Plateado');
     setFormaFigura('Circular');
+    setRespFiguraLlavero('');
     setConLlavero(false);
     setLlaveros([]);
+    setRespLlaveros('');
     setConBase(false);
     setDescripcion('');
     setFotos([]);
@@ -463,16 +491,32 @@ function Cotizador({
 
   const unidad = unidadTexto(tipo, subcategoria, cantidad);
 
+  // ¿Quiere que la figurita sea llavero? Respuesta obligatoria.
+  // Si la figura mide más de 9 cm la respuesta es "No" automáticamente.
+  const decisionFiguraLlavero = tamanoGrande ? 'no' : respFiguraLlavero;
+
   // FIGURA COMO LLAVERO: no se combina con la base ni con tamaños grandes
-  function activarFiguraLlavero(activo) {
-    if (activo && (conBase || tamanoGrande)) return;
-    setFiguraLlavero(activo);
+  function elegirFiguraLlavero(valor) {
+    if (valor === 'si') {
+      if (conBase || tamanoGrande) return;
+      setFiguraLlavero(true);
+    } else {
+      setFiguraLlavero(false);
+    }
+    setRespFiguraLlavero(valor);
   }
 
-  // LLAVEROS ACCESORIOS
-  function activarLlavero(activo) {
-    setConLlavero(activo);
-    if (activo && llaveros.length === 0) setLlaveros([crearLlavero()]);
+  // LLAVEROS ACCESORIOS: respuesta obligatoria (Sí / No)
+  function elegirLlaveros(valor) {
+    setRespLlaveros(valor);
+
+    if (valor === 'si') {
+      setConLlavero(true);
+      if (llaveros.length === 0) setLlaveros([crearLlavero()]);
+    } else {
+      setConLlavero(false);
+      setLlaveros([]);
+    }
   }
 
   function agregarLlavero() {
@@ -480,11 +524,14 @@ function Cotizador({
   }
 
   function quitarLlavero(id) {
-    setLlaveros((actual) => {
-      const resto = actual.filter((llavero) => llavero.id !== id);
-      if (resto.length === 0) setConLlavero(false);
-      return resto;
-    });
+    const resto = llaveros.filter((llavero) => llavero.id !== id);
+    setLlaveros(resto);
+
+    // Si quita el último llavero, cuenta como "No"
+    if (resto.length === 0) {
+      setConLlavero(false);
+      setRespLlaveros('no');
+    }
   }
 
   function cambiarLlavero(id, campo, valor) {
@@ -515,6 +562,16 @@ function Cotizador({
       return;
     }
 
+    if (!decisionFiguraLlavero) {
+      setMensaje('Elige si quieres que tu figurita sea un llavero (Sí o No).');
+      return;
+    }
+
+    if (!respLlaveros) {
+      setMensaje('Elige si quieres agregar llaveros personalizados (Sí o No).');
+      return;
+    }
+
     if (conLlavero) {
       const sinNombre = llaveros.findIndex((l) => !l.nombre.trim());
       if (sinNombre !== -1) {
@@ -533,6 +590,11 @@ function Cotizador({
         setMensaje(`Elige el color de la cinta del llavero ${sinCinta + 1}.`);
         return;
       }
+    }
+
+    if (fotos.length === 0) {
+      setMensaje('Agrega al menos una fotografía de referencia para continuar.');
+      return;
     }
 
     if (esRegalo) {
@@ -631,6 +693,32 @@ function Cotizador({
     : 0;
   const totalFinal = totalConocido - valorDescuento;
   const anticipo = Math.ceil(totalFinal / 2);
+
+  // ─────────────────────────────────────────
+  // FECHA DE ENTREGA
+  // El pedido tarda lo que tarde su figura más demorada.
+  // ─────────────────────────────────────────
+  const diasPedido = carrito.reduce(
+    (mayor, p) => Math.max(mayor, diasProduccion(p.tipo, p.subcategoria)),
+    0
+  );
+
+  const primeraFecha =
+    diasPedido > 0 ? fechaDeEntrega(hoy(), diasPedido, bloqueados) : null;
+
+  // La fecha del cliente se respeta siempre que no sea un día pasado
+  // ni un día de agenda llena. Si es anterior a la primera fecha posible,
+  // queda como TENTATIVA (la tendremos en cuenta, sin garantía).
+  const fechaFinal =
+    fechaEntrega &&
+    !bloqueados.has(fechaEntrega) &&
+    deClave(fechaEntrega) >= hoy()
+      ? fechaEntrega
+      : '';
+
+  const esTentativa = Boolean(
+    fechaFinal && primeraFecha && deClave(fechaFinal) < primeraFecha
+  );
 
   // ─────────────────────────────────────────
   // CÓDIGO DE DESCUENTO
@@ -764,6 +852,19 @@ function Cotizador({
       ? `💰 *Valores conocidos:* ${dinero(totalFinal)}\n   _(hay figuras por cotizar: me confirman el valor)_`
       : `💰 *Total:* ${dinero(totalFinal)}\n💳 *Anticipo (50 %):* ${dinero(anticipo)}`;
 
+    // Fecha en la que el cliente necesita el pedido (solo si la eligió)
+    let bloqueFecha = [];
+    if (fechaFinal) {
+      if (esTentativa && primeraFecha) {
+        bloqueFecha = [
+          `📅 *Lo necesito para:* ${textoFecha(deClave(fechaFinal))} _(fecha tentativa, sin garantía)_`,
+          `⏳ *Primera fecha segura:* ${textoFecha(primeraFecha)}`,
+        ];
+      } else {
+        bloqueFecha = [`📅 *Lo necesito para:* ${textoFecha(deClave(fechaFinal))}`];
+      }
+    }
+
     return [
       '✨ *AJÁ STUDIO* ✨',
       `🧾 *Pedido ${idPedido}*`,
@@ -776,6 +877,7 @@ function Cotizador({
       '──────────────',
       ...bloqueDescuento,
       bloqueTotal,
+      ...bloqueFecha,
       comprobanteUrl
         ? `🧾 *Comprobante:* ${comprobanteUrl}`
         : '🧾 *Comprobante:* lo envío por aquí',
@@ -852,6 +954,12 @@ function Cotizador({
       total: totalFinal,
       porCotizar: carritoTieneCotizacion,
       comprobante: comprobanteUrl,
+      // Fecha en que el cliente necesita el pedido (vacía si no eligió)
+      fechaDeseada: fechaFinal,
+      // true si la fecha es anterior al plazo normal (sin garantía)
+      fechaTentativa: esTentativa,
+      // Primera fecha en que se podía entregar al hacer el pedido (el plazo)
+      primeraFechaPosible: primeraFecha ? aClave(primeraFecha) : '',
       envio: {
         nombre: envio.nombre.trim(),
         tipoDocumento: envio.tipoDocumento,
@@ -923,6 +1031,7 @@ function Cotizador({
     setCodigoEscrito('');
     setDescuentoActivo(false);
     setMensajeCodigo('');
+    setFechaEntrega('');
     setPaso('carrito');
   }
 
@@ -1146,26 +1255,41 @@ function Cotizador({
             Envío incluido · Entrega en {tiempoEntrega(tipo, subcategoria)}.
           </p>
 
-          {/* FIGURITA CONVERTIDA EN LLAVERO */}
-          <label className={`opcion-checkbox figura-llavero ${figuraLlaveroBloqueada ? 'bloqueada' : ''}`}>
-            <input
-              type="checkbox"
-              checked={figuraLlavero}
-              disabled={figuraLlaveroBloqueada}
-              onChange={(e) => activarFiguraLlavero(e.target.checked)}
-            />
+          {/* FIGURITA CONVERTIDA EN LLAVERO: hay que elegir Sí o No */}
+          <div className="campo-completo figura-llavero">
+            ¿Quieres que tu figurita sea un llavero? *
 
-            <span>
-              <strong>Quiero que mi figurita sea un llavero</strong>
-              <small>
-                {tamanoGrande
-                  ? `Las figuras de más de ${LLAVERO_CM_MAX} cm no pueden ser llavero. Sí puedes agregar un llavero como accesorio adicional en el paso 02.`
-                  : conBase
-                    ? 'No se puede combinar con la base. Desmarca la base para elegir esta opción.'
-                    : `${dinero(PRECIO_LLAVERO)} por figura · la figura lleva argolla y no lleva base`}
-              </small>
-            </span>
-          </label>
+            <div
+              className="estilo-opciones"
+              role="radiogroup"
+              aria-label="¿Quieres que tu figurita sea un llavero?"
+            >
+              {[
+                { texto: 'Sí', valor: 'si' },
+                { texto: 'No', valor: 'no' },
+              ].map((op) => (
+                <button
+                  type="button"
+                  key={op.valor}
+                  role="radio"
+                  aria-checked={decisionFiguraLlavero === op.valor}
+                  disabled={op.valor === 'si' && figuraLlaveroBloqueada}
+                  className={`estilo-chip ${decisionFiguraLlavero === op.valor ? 'activo' : ''}`}
+                  onClick={() => elegirFiguraLlavero(op.valor)}
+                >
+                  {op.texto}
+                </button>
+              ))}
+            </div>
+
+            <small className="ayuda-campo">
+              {tamanoGrande
+                ? `Las figuras de más de ${LLAVERO_CM_MAX} cm no pueden ser llavero. Sí puedes agregar un llavero como accesorio adicional en el paso 02.`
+                : conBase
+                  ? 'No se puede combinar con la base. Desmarca la base para elegir "Sí".'
+                  : `${dinero(PRECIO_LLAVERO)} por figura · la figura lleva argolla y no lleva base`}
+            </small>
+          </div>
 
           {figuraLlavero && (
             <div className="figura-llavero-opciones">
@@ -1244,20 +1368,35 @@ function Cotizador({
             </figcaption>
           </figure>
 
-          <label className="opcion-checkbox">
-            <input
-              type="checkbox"
-              checked={conLlavero}
-              onChange={(e) => activarLlavero(e.target.checked)}
-            />
+          <div className="campo-completo sin-margen">
+            ¿Quieres agregar llaveros personalizados? *
 
-            <span>
-              <strong>Quiero agregar llaveros personalizados</strong>
-              <small>
-                {dinero(PRECIO_LLAVERO)} cada llavero · es un accesorio adicional
-              </small>
-            </span>
-          </label>
+            <div
+              className="estilo-opciones"
+              role="radiogroup"
+              aria-label="¿Quieres agregar llaveros personalizados?"
+            >
+              {[
+                { texto: 'Sí', valor: 'si' },
+                { texto: 'No', valor: 'no' },
+              ].map((op) => (
+                <button
+                  type="button"
+                  key={op.valor}
+                  role="radio"
+                  aria-checked={respLlaveros === op.valor}
+                  className={`estilo-chip ${respLlaveros === op.valor ? 'activo' : ''}`}
+                  onClick={() => elegirLlaveros(op.valor)}
+                >
+                  {op.texto}
+                </button>
+              ))}
+            </div>
+
+            <small className="ayuda-campo">
+              {dinero(PRECIO_LLAVERO)} cada llavero · es un accesorio adicional
+            </small>
+          </div>
 
           {/* ADVERTENCIA: base + llavero accesorio */}
           {conBase && conLlavero && (
@@ -1410,7 +1549,7 @@ function Cotizador({
           </div>
 
           <label className="campo-completo">
-            Fotografías de referencia
+            Fotografías de referencia *
 
             <input
               type="file"
@@ -1422,7 +1561,7 @@ function Cotizador({
             />
 
             <small className="ayuda-campo">
-              Puedes seleccionar varias fotografías.
+              Obligatorio: agrega al menos una. Puedes seleccionar varias.
             </small>
           </label>
 
@@ -1495,6 +1634,11 @@ function Cotizador({
                   {regaloMensaje.length}/{MENSAJE_MAX} caracteres
                 </small>
               </label>
+
+              <p className="nota-campo">
+                📅 Cuando agregues la figura al carrito, podrás elegir en el
+                calendario la fecha en que la necesitas.
+              </p>
             </div>
           )}
 
@@ -1656,6 +1800,16 @@ function Cotizador({
                 </article>
               ))}
             </div>
+          )}
+
+          {/* CALENDARIO: ¿PARA CUÁNDO LO NECESITAS? */}
+          {carrito.length > 0 && paso === 'carrito' && primeraFecha && (
+            <CalendarioEntrega
+              dias={diasPedido}
+              bloqueados={bloqueados}
+              elegida={fechaEntrega}
+              onElegir={setFechaEntrega}
+            />
           )}
 
           {/* CÓDIGO DE DESCUENTO */}
@@ -1820,6 +1974,19 @@ function Cotizador({
                       <span>Anticipo a pagar (50 %)</span>
                       <strong>{dinero(anticipo)}</strong>
                     </div>
+                  )}
+
+                  {/* Fecha tentativa: sin garantía */}
+                  {esTentativa && primeraFecha && (
+                    <p className="nota-fecha-pago tentativa">
+                      📅 Pediste tu figura para el{' '}
+                      <strong>{textoFecha(deClave(fechaFinal))}</strong>. Es una
+                      fecha tentativa: la tendremos en cuenta y haremos todo lo
+                      posible por acercarnos, pero no podemos asegurarla. Lo que
+                      sí te aseguramos es que la tendrás, a más tardar, el{' '}
+                      <strong>{textoFecha(primeraFecha)}</strong>. Entre más
+                      pronto pagues el anticipo, más opciones tenemos.
+                    </p>
                   )}
 
                   <label className="flujo-campo">

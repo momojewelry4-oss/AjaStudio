@@ -1,0 +1,290 @@
+/* CALENDARIO DE ENTREGA (dentro del carrito) */
+
+.cal {
+  margin-top: 22px;
+  padding: 18px;
+  border-radius: 14px;
+  background: #f8f3eb;
+}
+
+.cal .eyebrow {
+  margin-bottom: 10px;
+}
+
+.cal-primera {
+  margin: 0 0 14px;
+  color: #6b5f58;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.cal-primera strong {
+  color: #753f43;
+  text-transform: capitalize;
+}
+
+.cal-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.cal-cabecera strong {
+  font-family: Georgia, serif;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #753f43;
+  text-transform: capitalize;
+}
+
+.cal-cabecera button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #ded4c9;
+  border-radius: 50%;
+  background: #fff;
+  color: #753f43;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cal-cabecera button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cal-semana {
+  padding: 4px 0;
+  text-align: center;
+  color: #9a8980;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cal-dia {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: #fff;
+  color: #382c29;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.cal-dia:hover:not(:disabled) {
+  border-color: #a9bba0;
+  background: #edf1e8;
+}
+
+.cal-dia:focus-visible {
+  outline: 2px solid #c68b80;
+  outline-offset: 1px;
+}
+
+/* Días que ya pasaron */
+.cal-dia.pasado {
+  background: transparent;
+  color: #c9bfb6;
+  cursor: default;
+}
+
+/* Domingos y festivos */
+.cal-dia.no-habil {
+  background: #f1ebe2;
+  color: #a79a91;
+}
+
+/* Días antes de la primera fecha segura (se pueden elegir como tentativos) */
+.cal-dia.temprano {
+  background: #efe9e1;
+  color: #8f8279;
+}
+
+.cal-dia.temprano:hover:not(:disabled) {
+  border-color: #d9a441;
+  background: #fbefd3;
+}
+
+/* Días bloqueados: tachados */
+.cal-dia.bloqueado {
+  background: #f6e3e0;
+  color: #a65e55;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  cursor: not-allowed;
+}
+
+.cal-dia.hoy {
+  border-color: #c9bfb6;
+  font-weight: 700;
+}
+
+.cal-dia.primera {
+  background: #dce5d2;
+  border-color: #7d8b70;
+  color: #3f5039;
+  font-weight: 700;
+}
+
+.cal-dia.elegido {
+  background: #753f43;
+  border-color: #753f43;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Fecha elegida pero tentativa (sin garantía) */
+.cal-dia.elegido.tentativo {
+  background: #d9a441;
+  border-color: #b8841f;
+  color: #fff;
+}
+
+.cal-dia.rechazado {
+  border-color: #a65e55;
+  box-shadow: 0 0 0 2px #a65e5533;
+}
+
+.cal-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 12px;
+  color: #82766e;
+  font-size: 0.72rem;
+}
+
+.cal-leyenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-leyenda i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.l-primera {
+  background: #dce5d2;
+  border: 1px solid #7d8b70;
+}
+
+.l-elegido {
+  background: #753f43;
+}
+
+.l-tentativo {
+  background: #d9a441;
+  border: 1px solid #b8841f;
+}
+
+.l-bloqueado {
+  background: #f6e3e0;
+  border: 1px solid #a65e55;
+}
+
+.cal-aviso {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.cal-aviso p {
+  margin: 0 0 10px;
+}
+
+.cal-aviso strong {
+  text-transform: capitalize;
+}
+
+.cal-aviso.bien {
+  background: #edf1e8;
+  color: #3f5039;
+}
+
+.cal-aviso.mal {
+  background: #fbefd3;
+  color: #7a5a14;
+}
+
+.cal-aviso button {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 30px;
+  background: #753f43;
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cal-aviso.bien button {
+  background: transparent;
+  color: #a65e55;
+  padding: 0;
+  font-weight: 500;
+}
+
+/* Botones del aviso de fecha tentativa */
+.cal-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.cal-aviso.mal button.secundario {
+  background: transparent;
+  color: #a65e55;
+  padding: 0;
+  font-weight: 500;
+}
+
+.cal-ayuda {
+  margin: 12px 0 0;
+  color: #887b73;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.nota-fecha-pago {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #edf1e8;
+  color: #3f5039;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* Nota de pago cuando la fecha es tentativa */
+.nota-fecha-pago.tentativa {
+  background: #fbefd3;
+  color: #7a5a14;
+}
+
+/* Opciones Sí / No que no se pueden elegir */
+.estilo-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
