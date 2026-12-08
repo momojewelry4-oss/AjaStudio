@@ -12,6 +12,15 @@ import {
 const NOMBRES_DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const MESES_ADELANTE = 8;
 
+// Próximo día hábil (el mismo día si ya es hábil)
+function proximoDiaHabil(fecha, bloqueados) {
+  const d = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  for (let i = 0; i < 60 && !esDiaDeTrabajo(d, bloqueados); i += 1) {
+    d.setDate(d.getDate() + 1);
+  }
+  return d;
+}
+
 function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
   const hoyFecha = hoy();
   const primera = fechaDeEntrega(hoyFecha, dias, bloqueados);
@@ -54,23 +63,34 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
   const elegidaValida =
     elegidaFecha && elegidaFecha >= hoyFecha && !bloqueados.has(elegida);
 
-  // Tentativa = elegida antes de la primera fecha posible (sin garantía)
-  const elegidaTentativa = Boolean(elegidaValida && elegidaFecha < primera);
+  // ¿La fecha elegida cae en día no hábil (sábado, domingo o festivo)?
+  const elegidaNoHabil = Boolean(
+    elegidaValida && !esDiaDeTrabajo(elegidaFecha, bloqueados)
+  );
+  const elegidaAntesDePrimera = Boolean(elegidaValida && elegidaFecha < primera);
+
+  // Tentativa = antes de la primera fecha posible, o día no hábil
+  const elegidaTentativa = elegidaNoHabil || elegidaAntesDePrimera;
   const elegidaSegura = Boolean(elegidaValida && !elegidaTentativa);
+
+  // Fecha segura: el próximo día hábil, nunca antes de la primera fecha posible
+  const fechaSegura = elegidaValida
+    ? proximoDiaHabil(elegidaFecha > primera ? elegidaFecha : primera, bloqueados)
+    : primera;
 
   function irAMesDe(fecha) {
     setMes(new Date(fecha.getFullYear(), fecha.getMonth(), 1));
   }
 
   // Cualquier día disponible se puede elegir. Si es antes de la primera
-  // fecha posible, queda como tentativa y se le advierte al cliente.
+  // fecha posible o cae en día no hábil, queda como tentativa.
   function elegirDia(fecha) {
     onElegir(aClave(fecha));
   }
 
-  function usarPrimera() {
-    onElegir(clavePrimera);
-    irAMesDe(primera);
+  function usarFechaSegura() {
+    onElegir(aClave(fechaSegura));
+    irAMesDe(fechaSegura);
   }
 
   function quitarFecha() {
@@ -78,7 +98,7 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
   }
 
   return (
-    <div className="cal">
+    <div className="cal" id="calendario-entrega">
       <span className="eyebrow">¿PARA CUÁNDO LO NECESITAS?</span>
 
       <p className="cal-primera">
@@ -139,6 +159,7 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
           let ayuda = textoFecha(fecha);
           if (bloqueado) ayuda += ' · agenda llena';
           else if (clave === clavePrimera) ayuda += ' · primera fecha segura';
+          else if (noHabil && !esPasado) ayuda += ' · día no hábil (quedaría tentativa)';
           else if (antesDePrimera) ayuda += ' · fecha tentativa (sin garantía)';
 
           return (
@@ -169,15 +190,26 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
       {elegidaTentativa && (
         <div className="cal-aviso mal" role="status">
           <p>
-            Para el <strong>{textoFecha(elegidaFecha)}</strong> es muy justo:
-            tendremos tu fecha en cuenta y haremos todo lo posible por
-            acercarnos, pero no podemos asegurarla. Lo que sí te aseguramos es
-            que tu pedido llegará, a más tardar, el{' '}
-            <strong>{textoFecha(primera)}</strong>. Paga el anticipo hoy para
-            darnos más opciones.
+            {elegidaNoHabil ? (
+              <>
+                El <strong>{textoFecha(elegidaFecha)}</strong> no es día hábil
+                (no entregamos sábados, domingos ni festivos). Queda como fecha
+                tentativa: la tendremos en cuenta y haremos todo lo posible por
+                acercarnos, pero no podemos asegurarla.
+              </>
+            ) : (
+              <>
+                Para el <strong>{textoFecha(elegidaFecha)}</strong> es muy
+                justo: tendremos tu fecha en cuenta y haremos todo lo posible
+                por acercarnos, pero no podemos asegurarla.
+              </>
+            )}{' '}
+            Lo que sí te aseguramos es que tu pedido llegará, a más tardar, el{' '}
+            <strong>{textoFecha(fechaSegura)}</strong>, que es el próximo día
+            hábil disponible. Paga el anticipo hoy para darnos más opciones.
           </p>
           <div className="cal-acciones">
-            <button type="button" onClick={usarPrimera}>
+            <button type="button" onClick={usarFechaSegura}>
               Usar la fecha segura
             </button>
             <button type="button" className="secundario" onClick={quitarFecha}>
@@ -203,8 +235,8 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
         <p className="cal-ayuda">
           Si es para un regalo o un cumpleaños, toca el día en que lo
           necesitas. Es opcional. Si lo necesitas antes de la primera fecha
-          segura, también puedes elegir ese día: lo tendremos en cuenta aunque
-          no podamos asegurarlo.
+          segura, o en sábado, domingo o festivo, también puedes elegir ese
+          día: lo tendremos en cuenta aunque no podamos asegurarlo.
         </p>
       )}
     </div>

@@ -7,6 +7,7 @@ import CalendarioEntrega from './CalendarioEntrega';
 import {
   aClave,
   deClave,
+  esDiaDeTrabajo,
   fechaDeEntrega,
   hoy,
   textoFecha,
@@ -250,6 +251,15 @@ function diasProduccion(tipo, subcategoria) {
   return 7;
 }
 
+// Próximo día hábil (el mismo día si ya es hábil)
+function proximoDiaHabil(fecha, bloqueados) {
+  const d = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+  for (let i = 0; i < 60 && !esDiaDeTrabajo(d, bloqueados); i += 1) {
+    d.setDate(d.getDate() + 1);
+  }
+  return d;
+}
+
 // ─────────────────────────────────────────────
 // ENVÍO DEL PEDIDO
 // WHATSAPP: número con indicativo de país, sin + ni espacios.
@@ -390,6 +400,13 @@ function Cotizador({
   const [fechaEntrega, setFechaEntrega] = useState('');
   const bloqueados = useDiasBloqueados();
 
+  // CASILLA: "Estoy consciente de la fecha de entrega" (obligatoria)
+  const [aceptaFecha, setAceptaFecha] = useState(false);
+  const [errorFecha, setErrorFecha] = useState('');
+
+  // Cada vez que suba este número, la página baja al calendario
+  const [irAlCalendario, setIrAlCalendario] = useState(0);
+
   // PASOS DEL PEDIDO: carrito → pago → envio → listo
   const [paso, setPaso] = useState('carrito');
   const [comprobante, setComprobante] = useState(null);
@@ -439,6 +456,19 @@ function Cotizador({
   useEffect(() => {
     if (carrito.length === 0 && paso !== 'listo') setPaso('carrito');
   }, [carrito.length, paso]);
+
+  // Al agregar una figura, bajar hasta el calendario
+  useEffect(() => {
+    if (irAlCalendario === 0) return undefined;
+
+    const temporizador = setTimeout(() => {
+      document
+        .getElementById('calendario-entrega')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 250);
+
+    return () => clearTimeout(temporizador);
+  }, [irAlCalendario]);
 
   // CAMBIO DE TIPO DE FIGURA (la lista de arriba)
   function cambiarTipo(nuevoTipo) {
@@ -661,8 +691,15 @@ function Cotizador({
     setPaso('carrito');
     setEstadoEnvio('');
 
+    // La fecha de entrega puede cambiar: hay que confirmarla de nuevo
+    setAceptaFecha(false);
+    setErrorFecha('');
+
     setMensaje('¡Tu figura se agregó al carrito!');
     limpiarFormulario(tipo, subcategoria);
+
+    // Bajar hasta el calendario
+    setIrAlCalendario((n) => n + 1);
   }
 
   // ELIMINAR PRODUCTO
@@ -707,8 +744,7 @@ function Cotizador({
     diasPedido > 0 ? fechaDeEntrega(hoy(), diasPedido, bloqueados) : null;
 
   // La fecha del cliente se respeta siempre que no sea un día pasado
-  // ni un día de agenda llena. Si es anterior a la primera fecha posible,
-  // queda como TENTATIVA (la tendremos en cuenta, sin garantía).
+  // ni un día de agenda llena.
   const fechaFinal =
     fechaEntrega &&
     !bloqueados.has(fechaEntrega) &&
@@ -716,9 +752,32 @@ function Cotizador({
       ? fechaEntrega
       : '';
 
+  // Es TENTATIVA si es anterior a la primera fecha posible
+  // o si cae en sábado, domingo o festivo (día no hábil).
   const esTentativa = Boolean(
-    fechaFinal && primeraFecha && deClave(fechaFinal) < primeraFecha
+    fechaFinal &&
+      primeraFecha &&
+      (deClave(fechaFinal) < primeraFecha ||
+        !esDiaDeTrabajo(deClave(fechaFinal), bloqueados))
   );
+
+  // FECHA SEGURA: el próximo día hábil, nunca antes de la primera fecha posible.
+  // Si el cliente no eligió fecha, es la primera fecha posible.
+  let fechaSegura = primeraFecha;
+  if (fechaFinal && primeraFecha) {
+    const elegidaFecha = deClave(fechaFinal);
+    fechaSegura = proximoDiaHabil(
+      elegidaFecha > primeraFecha ? elegidaFecha : primeraFecha,
+      bloqueados
+    );
+  }
+
+  // Si cambia la fecha segura o la fecha elegida, hay que volver a confirmar
+  const claveSegura = fechaSegura ? aClave(fechaSegura) : '';
+  useEffect(() => {
+    setAceptaFecha(false);
+    setErrorFecha('');
+  }, [claveSegura, fechaFinal]);
 
   // ─────────────────────────────────────────
   // CÓDIGO DE DESCUENTO
@@ -751,6 +810,17 @@ function Cotizador({
   // PASOS: PAGO → ENVÍO → WHATSAPP
   // ─────────────────────────────────────────
   function irAPago() {
+    if (!aceptaFecha) {
+      setErrorFecha(
+        'Marca la casilla para confirmar que estás consciente de la fecha de entrega.'
+      );
+      document
+        .getElementById('calendario-entrega')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    setErrorFecha('');
     setEstadoEnvio('');
     setPaso('pago');
   }
@@ -855,10 +925,10 @@ function Cotizador({
     // Fecha en la que el cliente necesita el pedido (solo si la eligió)
     let bloqueFecha = [];
     if (fechaFinal) {
-      if (esTentativa && primeraFecha) {
+      if (esTentativa && fechaSegura) {
         bloqueFecha = [
           `📅 *Lo necesito para:* ${textoFecha(deClave(fechaFinal))} _(fecha tentativa, sin garantía)_`,
-          `⏳ *Primera fecha segura:* ${textoFecha(primeraFecha)}`,
+          `⏳ *Fecha segura:* ${textoFecha(fechaSegura)}`,
         ];
       } else {
         bloqueFecha = [`📅 *Lo necesito para:* ${textoFecha(deClave(fechaFinal))}`];
@@ -878,6 +948,7 @@ function Cotizador({
       ...bloqueDescuento,
       bloqueTotal,
       ...bloqueFecha,
+      '✅ Estoy consciente de la fecha de entrega',
       comprobanteUrl
         ? `🧾 *Comprobante:* ${comprobanteUrl}`
         : '🧾 *Comprobante:* lo envío por aquí',
@@ -956,10 +1027,10 @@ function Cotizador({
       comprobante: comprobanteUrl,
       // Fecha en que el cliente necesita el pedido (vacía si no eligió)
       fechaDeseada: fechaFinal,
-      // true si la fecha es anterior al plazo normal (sin garantía)
+      // true si la fecha es anterior al plazo o cae en día no hábil (sin garantía)
       fechaTentativa: esTentativa,
-      // Primera fecha en que se podía entregar al hacer el pedido (el plazo)
-      primeraFechaPosible: primeraFecha ? aClave(primeraFecha) : '',
+      // Fecha segura de entrega (próximo día hábil disponible)
+      primeraFechaPosible: fechaSegura ? aClave(fechaSegura) : '',
       envio: {
         nombre: envio.nombre.trim(),
         tipoDocumento: envio.tipoDocumento,
@@ -1032,6 +1103,8 @@ function Cotizador({
     setDescuentoActivo(false);
     setMensajeCodigo('');
     setFechaEntrega('');
+    setAceptaFecha(false);
+    setErrorFecha('');
     setPaso('carrito');
   }
 
@@ -1804,12 +1877,43 @@ function Cotizador({
 
           {/* CALENDARIO: ¿PARA CUÁNDO LO NECESITAS? */}
           {carrito.length > 0 && paso === 'carrito' && primeraFecha && (
-            <CalendarioEntrega
-              dias={diasPedido}
-              bloqueados={bloqueados}
-              elegida={fechaEntrega}
-              onElegir={setFechaEntrega}
-            />
+            <>
+              <CalendarioEntrega
+                dias={diasPedido}
+                bloqueados={bloqueados}
+                elegida={fechaEntrega}
+                onElegir={setFechaEntrega}
+              />
+
+              {/* CASILLA OBLIGATORIA: conciencia de la fecha de entrega */}
+              <label className="incluye-base">
+                <input
+                  type="checkbox"
+                  checked={aceptaFecha}
+                  onChange={(e) => {
+                    setAceptaFecha(e.target.checked);
+                    if (e.target.checked) setErrorFecha('');
+                  }}
+                />
+
+                <div>
+                  <strong>Estoy consciente de la fecha de entrega *</strong>
+                  <p>
+                    {esTentativa && fechaSegura
+                      ? `Entiendo que mi fecha es tentativa y que la fecha segura de entrega es el ${textoFecha(fechaSegura)}.`
+                      : fechaFinal
+                        ? `Entiendo que mi pedido estará listo para el ${textoFecha(deClave(fechaFinal))}.`
+                        : `Entiendo que mi pedido se entrega a más tardar el ${textoFecha(primeraFecha)}.`}
+                  </p>
+                </div>
+              </label>
+
+              {errorFecha && (
+                <p className="advertencia-llavero" role="alert">
+                  ⚠ {errorFecha}
+                </p>
+              )}
+            </>
           )}
 
           {/* CÓDIGO DE DESCUENTO */}
@@ -1977,14 +2081,14 @@ function Cotizador({
                   )}
 
                   {/* Fecha tentativa: sin garantía */}
-                  {esTentativa && primeraFecha && (
+                  {esTentativa && fechaSegura && (
                     <p className="nota-fecha-pago tentativa">
                       📅 Pediste tu figura para el{' '}
                       <strong>{textoFecha(deClave(fechaFinal))}</strong>. Es una
                       fecha tentativa: la tendremos en cuenta y haremos todo lo
                       posible por acercarnos, pero no podemos asegurarla. Lo que
                       sí te aseguramos es que la tendrás, a más tardar, el{' '}
-                      <strong>{textoFecha(primeraFecha)}</strong>. Entre más
+                      <strong>{textoFecha(fechaSegura)}</strong>. Entre más
                       pronto pagues el anticipo, más opciones tenemos.
                     </p>
                   )}
