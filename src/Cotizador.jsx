@@ -4,6 +4,7 @@ import './Pasos.css';
 import './Mostrario.css';
 import './Descuento.css';
 import CalendarioEntrega from './CalendarioEntrega';
+import { ajustar, dinero } from './promo';
 import {
   aClave,
   deClave,
@@ -45,18 +46,22 @@ const LLAVERO_CM_MAX = 9;
 // ─────────────────────────────────────────────
 // PRECIOS Y FÓRMULAS
 // Cambia aquí los valores y todo el cotizador se actualiza solo.
+//
+// IMPORTANTE: escribe siempre los precios BASE (los de la promo).
+// La función ajustar() les suma el aumento automáticamente cuando
+// apagas la promoción en el archivo promo.js.
 // ─────────────────────────────────────────────
 
 // Precio por centímetro de una figura individual
 // 7.5 cm = $75.000 · 9 cm = $90.000 · 12 cm = $120.000
-const PRECIO_POR_CM = 10000;
+const PRECIO_POR_CM = ajustar(10000);
 
 // Precio de una pareja: se calcula con dos puntos que tú definiste
 // 7.5 cm = $130.000  y  12 cm = $200.000
 const PAREJA_CM_1 = 7.5;
-const PAREJA_PRECIO_1 = 130000;
+const PAREJA_PRECIO_1 = ajustar(130000);
 const PAREJA_CM_2 = 12;
-const PAREJA_PRECIO_2 = 200000;
+const PAREJA_PRECIO_2 = ajustar(200000);
 
 // Cada centímetro de más en una pareja suma esto (≈ $15.556)
 const PAREJA_POR_CM =
@@ -67,7 +72,7 @@ const CM_MIN = 3;
 const CM_MAX = 30;
 
 // Cada llavero (y también la figura convertida en llavero)
-const PRECIO_LLAVERO = 7000;
+const PRECIO_LLAVERO = ajustar(7000);
 
 // ═════════════════════════════════════════════════════════════
 // ✏️ MASCOTICA ADICIONAL  ←←← CAMBIA AQUÍ LOS PRECIOS
@@ -77,13 +82,13 @@ const PRECIO_LLAVERO = 7000;
 // Se cobra una mascotica por cada figura o pareja.
 // ═════════════════════════════════════════════════════════════
 const PRECIO_MASCOTA_POR_TALLA = {
-  7.5: 35000, // talla S
-  9: 40000, // talla M
+  7.5: ajustar(35000), // talla S
+  9: ajustar(40000), // talla M
 };
 
 // Si algún día hay un tamaño que no está en la lista de arriba,
 // se calcula con este valor por centímetro (≈ $4.444 por cm).
-const PRECIO_MASCOTA_POR_CM = 40000 / 9;
+const PRECIO_MASCOTA_POR_CM = ajustar(40000) / 9;
 
 const precioMascotaAdicional = (cm) =>
   PRECIO_MASCOTA_POR_TALLA[cm] ??
@@ -92,8 +97,8 @@ const precioMascotaAdicional = (cm) =>
 
 // Mascotas con medida fija: estilo → precio y medida
 const MASCOTAS_FIJAS = {
-  'Bonitos y Gorditos': { precio: 55000, cm: 5.5 },
-  Cabezoncitos: { precio: 50000, cm: 5 },
+  'Bonitos y Gorditos': { precio: ajustar(55000), cm: 5.5 },
+  Cabezoncitos: { precio: ajustar(50000), cm: 5 },
 };
 
 // Precio de UNA figura individual según los cm
@@ -330,13 +335,6 @@ async function guardarPedido(datos) {
   }
 }
 
-const dinero = (valor) =>
-  valor.toLocaleString('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0,
-  });
-
 let contadorLlaveros = 0;
 
 const crearLlavero = () => ({
@@ -369,7 +367,6 @@ const crearIdPedido = () => 'AJA-' + Date.now().toString(36).toUpperCase();
 function Cotizador({
   tipoInicial = 'personalizada',
   subcategoriaInicial = '',
-  mascotaInicial = false,
   seleccionId = 0,
 }) {
   const subInicial = normalizarSub(tipoInicial, subcategoriaInicial);
@@ -384,9 +381,7 @@ function Cotizador({
   const [cantidad, setCantidad] = useState(1);
 
   // MASCOTICA ADICIONAL (solo para Individual y Parejitas)
-  const [conMascota, setConMascota] = useState(
-    tipoInicial === 'personas' && mascotaInicial
-  );
+  const [conMascota, setConMascota] = useState(false);
 
   // FIGURA CONVERTIDA EN LLAVERO
   const [figuraLlavero, setFiguraLlavero] = useState(false);
@@ -450,11 +445,11 @@ function Cotizador({
     mascotas: 'Ellos, pero mini',
   };
 
-  function limpiarFormulario(tipoNuevo, subNueva, mascota = false) {
+  function limpiarFormulario(tipoNuevo, subNueva) {
     setMedida(medidaPorDefecto(tipoNuevo, subNueva));
     setOtraMedida('');
     setCantidad(1);
-    setConMascota(tipoNuevo === 'personas' && mascota);
+    setConMascota(false);
     setFiguraLlavero(false);
     setHerrajeFigura('Plateado');
     setFormaFigura('Circular');
@@ -476,9 +471,9 @@ function Cotizador({
     const sub = normalizarSub(tipoInicial, subcategoriaInicial);
     setTipo(tipoInicial);
     setSubcategoria(sub);
-    limpiarFormulario(tipoInicial, sub, mascotaInicial);
+    limpiarFormulario(tipoInicial, sub);
     setMensaje('');
-  }, [tipoInicial, subcategoriaInicial, mascotaInicial, seleccionId]);
+  }, [tipoInicial, subcategoriaInicial, seleccionId]);
 
   // Si el carrito queda vacío, volver al primer paso
   useEffect(() => {

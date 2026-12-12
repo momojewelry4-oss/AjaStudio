@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import './Redes.css';
+import './Ajuste.css';
 import Cotizador from './Cotizador';
+import { PROMO_ACTIVA, precioTexto } from './promo';
 
 // Ruta base de la página (necesaria para publicar en GitHub Pages)
 const BASE = import.meta.env.BASE_URL;
@@ -20,16 +22,12 @@ const TIKTOK = 'https://www.tiktok.com/@ajastudio';
 const FOTO_PORTADA = `${BASE}images/portada-nueva.webp`;
 
 // ─────────────────────────────────────────────
-// ✏️ AVISO PROMOCIONAL DE ARRIBA  ←←← CAMBIA AQUÍ
-// Cuando termine la promoción, pon PROMO_ACTIVA = false
-// y la franja desaparece sola.
+// ✏️ TEXTO DEL AVISO PROMOCIONAL
+// Para apagar la promoción (y subir los precios) abre el
+// archivo promo.js y pon PROMO_ACTIVA = false.
 // ─────────────────────────────────────────────
-const PROMO_ACTIVA = true;
 const PROMO_TEXTO =
   '🚚 Envíos gratis hasta el 31 de diciembre · ¡Aprovecha y compra con los precios de este año!';
-
-// Nombre del estilo "pareja + mascota" (debe ser igual en toda la página)
-const ESTILO_PAREJA_MASCOTA = 'Pareja y mascotica';
 
 // ICONOS
 const IconoWhatsApp = () => (
@@ -71,10 +69,9 @@ const LINEAS = [
     imagen: `${BASE}images/persona-azul.webp`,
     alt: 'Figura personalizada de una persona',
     color: 'ln-rosa',
-    precio:
-      'Individual desde $75.000 · Parejitas desde $130.000 · Pareja y mascotica desde $165.000',
+    precio: `Individual desde ${precioTexto(75000)} · Parejitas desde ${precioTexto(130000)}`,
     descripcion:
-      'Creamos una figura inspirada en esa persona especial, en una pareja, o en una pareja con su mascotica. Tú eliges el tamaño en centímetros. Comparte tus fotografías y cuéntanos cómo quieres que la representemos.',
+      'Creamos una figura inspirada en esa persona especial, o en una pareja. Tú eliges el tamaño en centímetros. Comparte tus fotografías y cuéntanos cómo quieres que la representemos. Puedes agregar tu mascotica en ambos casos, ya sea individual o parejitas.',
     etiqueta: 'QUÉ INCLUYE',
     incluye: ['Desde 7.5 cm', 'Tú eliges los cm', 'Pintada a mano', 'Envío incluido', 'Entrega en 7 días hábiles'],
     tipoCotizador: 'personas',
@@ -89,7 +86,7 @@ const LINEAS = [
     imagen: `${BASE}images/mascota-pug.webp`,
     alt: 'Figura personalizada de una mascota',
     color: 'ln-verde',
-    precio: 'Desde $50.000',
+    precio: `Desde ${precioTexto(50000)}`,
     descripcion:
       'Cada mascota es única. Por eso puedes escoger el estilo que mejor represente su personalidad.',
     tipoCotizador: 'mascotas',
@@ -103,7 +100,7 @@ const LINEAS = [
     imagen: `${BASE}images/personalizado-nuevo.webp`,
     alt: 'Figura de una creación especial',
     color: 'ln-amarillo',
-    precio: '12 cm · 1 figura $120.000 · 2 figuras $200.000',
+    precio: `12 cm · 1 figura ${precioTexto(120000)} · 2 figuras ${precioTexto(200000)}`,
     descripcion:
       '¿Tienes una idea que no encaja en nuestras otras líneas? Cuéntanos qué imaginas y creemos algo especial.',
     etiqueta: 'CREA DESDE CERO',
@@ -121,25 +118,16 @@ const ESTILOS_PERSONA = [
   {
     nombre: 'Individual',
     descripcion: 'Una persona, en mini.',
-    precio: 'Desde $75.000',
+    precio: `Desde ${precioTexto(75000)}`,
     foto: 'estilo-individual.webp',
     color: 'ln-rosa',
   },
   {
     nombre: 'Parejitas',
     descripcion: 'Dos personas, juntas en mini.',
-    precio: 'Desde $130.000',
+    precio: `Desde ${precioTexto(130000)}`,
     foto: 'estilo-parejitas.webp',
     color: 'ln-verde',
-  },
-  {
-    // La foto de este estilo es: public/images/estilo-pareja-mascotica.webp
-    // Mientras no la subas, se muestra la foto de "Parejitas".
-    nombre: ESTILO_PAREJA_MASCOTA,
-    descripcion: 'Dos personas y su mascota.',
-    precio: 'Desde $165.000',
-    foto: 'estilo-pareja-mascotica.webp',
-    color: 'ln-amarillo',
   },
 ];
 
@@ -147,21 +135,21 @@ const ESTILOS_MASCOTA = [
   {
     nombre: 'Bonitos y Gorditos',
     descripcion: 'Tiernos y redonditos.',
-    precio: '$55.000 · 5.5 cm',
+    precio: `${precioTexto(55000)} · 5.5 cm`,
     foto: 'estilo-gorditos.webp',
     color: 'ln-rosa',
   },
   {
     nombre: 'Realistas',
     descripcion: 'Fieles a tu mascota.',
-    precio: 'Desde $50.000 · 5 cm',
+    precio: `Desde ${precioTexto(50000)} · 5 cm`,
     foto: 'estilo-realistas.webp',
     color: 'ln-verde',
   },
   {
     nombre: 'Cabezoncitos',
     descripcion: 'Cabezas grandes, mucho carácter.',
-    precio: '$50.000 · 5 cm',
+    precio: `${precioTexto(50000)} · 5 cm`,
     foto: 'estilo-cabezoncitos.webp',
     color: 'ln-amarillo',
   },
@@ -174,7 +162,7 @@ const ESTILOS_POR_LINEA = {
 };
 
 const TITULO_ESTILOS = {
-  personas: 'ELIGE: INDIVIDUAL, PAREJITAS O PAREJA Y MASCOTICA',
+  personas: 'ELIGE: INDIVIDUAL O PAREJITAS',
   mascotas: 'ELIGE EL ESTILO DE TU MASCOTA',
 };
 
@@ -183,9 +171,6 @@ function App() {
   const [tipoCotizador, setTipoCotizador] = useState('personalizada');
 
   const [subcategoriaCotizador, setSubcategoriaCotizador] = useState('');
-
-  // ¿El cotizador debe abrirse con la mascotica marcada?
-  const [mascotaCotizador, setMascotaCotizador] = useState(false);
 
   // Permite saber cuándo el cliente selecciona una línea
   const [seleccionCotizador, setSeleccionCotizador] = useState(0);
@@ -212,10 +197,9 @@ function App() {
   const [cotizadorVisible, setCotizadorVisible] = useState(false);
 
   // Abre el cotizador con la categoría y subcategoría elegidas
-  function abrirCotizador(tipo, subcategoria = '', conMascota = false) {
+  function abrirCotizador(tipo, subcategoria = '') {
     setTipoCotizador(tipo);
     setSubcategoriaCotizador(subcategoria);
-    setMascotaCotizador(conMascota);
     setCotizadorVisible(true);
     setSeleccionCotizador((actual) => actual + 1);
   }
@@ -253,23 +237,13 @@ function App() {
 
   return (
     <main>
-      {/* AVISO PROMOCIONAL (envíos gratis) */}
-      {PROMO_ACTIVA && (
-        <div
-          className="announcement"
-          style={{
-            background: 'var(--yellow)',
-            color: 'var(--burgundy)',
-            fontWeight: 700,
-          }}
-        >
-          {PROMO_TEXTO}
-        </div>
-      )}
-
-      {/* FRANJA SUPERIOR */}
+      {/* FRANJA SUPERIOR (una sola; con el aviso de envíos gratis mientras dure la promo) */}
       <div className="announcement">
-        Pequeñas figuras, grandes historias ✳ Hechas para ti.
+        {PROMO_ACTIVA ? (
+          <strong style={{ color: 'var(--yellow)' }}>{PROMO_TEXTO}</strong>
+        ) : (
+          'Pequeñas figuras, grandes historias ✳ Hechas para ti.'
+        )}
       </div>
 
       {/* NAVEGACIÓN */}
@@ -466,13 +440,6 @@ function App() {
                             src={`${BASE}images/${estilo.foto}`}
                             alt={estilo.nombre}
                             loading="lazy"
-                            onError={(e) => {
-                              // Si la foto todavía no existe, usa la de "Parejitas"
-                              if (!e.currentTarget.dataset.respaldo) {
-                                e.currentTarget.dataset.respaldo = '1';
-                                e.currentTarget.src = `${BASE}images/estilo-parejitas.webp`;
-                              }
-                            }}
                           />
                           <strong>{estilo.nombre}</strong>
                           <small>{estilo.descripcion}</small>
@@ -502,19 +469,10 @@ function App() {
                     className="button button-dark"
                     onClick={(e) => {
                       e.preventDefault();
-
-                      const estiloElegido = listaEstilos ? estilos[linea.id] : '';
-
-                      // "Pareja y mascotica" abre el cotizador en Parejitas
-                      // con la mascotica ya marcada.
-                      if (
-                        linea.id === 'personas' &&
-                        estiloElegido === ESTILO_PAREJA_MASCOTA
-                      ) {
-                        abrirCotizador('personas', 'Parejitas', true);
-                      } else {
-                        abrirCotizador(linea.tipoCotizador, estiloElegido);
-                      }
+                      abrirCotizador(
+                        linea.tipoCotizador,
+                        listaEstilos ? estilos[linea.id] : ''
+                      );
                     }}
                   >
                     {/* TEXTO DEL BOTÓN: cámbialo aquí si quieres */}
@@ -536,7 +494,6 @@ function App() {
         <Cotizador
           tipoInicial={tipoCotizador}
           subcategoriaInicial={subcategoriaCotizador}
-          mascotaInicial={mascotaCotizador}
           seleccionId={seleccionCotizador}
         />
       )}
