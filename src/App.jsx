@@ -135,7 +135,7 @@ const ESTILOS_MASCOTA = [
   {
     nombre: 'Bonitos y Gorditos',
     descripcion: 'Tiernos y redonditos.',
-    precio: `${precioTexto(55000)} · 5.5 cm`,
+    precio: `${precioTexto(50000)} · 5.5 cm`,
     foto: 'estilo-gorditos.webp',
     color: 'ln-rosa',
   },

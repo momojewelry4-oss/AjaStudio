@@ -97,7 +97,7 @@ const precioMascotaAdicional = (cm) =>
 
 // Mascotas con medida fija: estilo → precio y medida
 const MASCOTAS_FIJAS = {
-  'Bonitos y Gorditos': { precio: ajustar(55000), cm: 5.5 },
+  'Bonitos y Gorditos': { precio: ajustar(50000), cm: 5.5 },
   Cabezoncitos: { precio: ajustar(50000), cm: 5 },
 };
 
