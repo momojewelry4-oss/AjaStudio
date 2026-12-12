@@ -69,6 +69,27 @@ const CM_MAX = 30;
 // Cada llavero (y también la figura convertida en llavero)
 const PRECIO_LLAVERO = 7000;
 
+// ═════════════════════════════════════════════════════════════
+// ✏️ MASCOTICA ADICIONAL  ←←← CAMBIA AQUÍ LOS PRECIOS
+// ─────────────────────────────────────────────────────────────
+// Es lo que se suma cuando el cliente marca "Quiero agregar una
+// mascotica" (en Individual o en Parejitas), según el tamaño (cm).
+// Se cobra una mascotica por cada figura o pareja.
+// ═════════════════════════════════════════════════════════════
+const PRECIO_MASCOTA_POR_TALLA = {
+  7.5: 35000, // talla S
+  9: 40000, // talla M
+};
+
+// Si algún día hay un tamaño que no está en la lista de arriba,
+// se calcula con este valor por centímetro (≈ $4.444 por cm).
+const PRECIO_MASCOTA_POR_CM = 40000 / 9;
+
+const precioMascotaAdicional = (cm) =>
+  PRECIO_MASCOTA_POR_TALLA[cm] ??
+  Math.round((cm * PRECIO_MASCOTA_POR_CM) / 1000) * 1000;
+// ═════════════════════════════════════════════════════════════
+
 // Mascotas con medida fija: estilo → precio y medida
 const MASCOTAS_FIJAS = {
   'Bonitos y Gorditos': { precio: 55000, cm: 5.5 },
@@ -348,6 +369,7 @@ const crearIdPedido = () => 'AJA-' + Date.now().toString(36).toUpperCase();
 function Cotizador({
   tipoInicial = 'personalizada',
   subcategoriaInicial = '',
+  mascotaInicial = false,
   seleccionId = 0,
 }) {
   const subInicial = normalizarSub(tipoInicial, subcategoriaInicial);
@@ -360,6 +382,11 @@ function Cotizador({
   const [medida, setMedida] = useState(medidaPorDefecto(tipoInicial, subInicial));
   const [otraMedida, setOtraMedida] = useState('');
   const [cantidad, setCantidad] = useState(1);
+
+  // MASCOTICA ADICIONAL (solo para Individual y Parejitas)
+  const [conMascota, setConMascota] = useState(
+    tipoInicial === 'personas' && mascotaInicial
+  );
 
   // FIGURA CONVERTIDA EN LLAVERO
   const [figuraLlavero, setFiguraLlavero] = useState(false);
@@ -423,10 +450,11 @@ function Cotizador({
     mascotas: 'Ellos, pero mini',
   };
 
-  function limpiarFormulario(tipoNuevo, subNueva) {
+  function limpiarFormulario(tipoNuevo, subNueva, mascota = false) {
     setMedida(medidaPorDefecto(tipoNuevo, subNueva));
     setOtraMedida('');
     setCantidad(1);
+    setConMascota(tipoNuevo === 'personas' && mascota);
     setFiguraLlavero(false);
     setHerrajeFigura('Plateado');
     setFormaFigura('Circular');
@@ -448,9 +476,9 @@ function Cotizador({
     const sub = normalizarSub(tipoInicial, subcategoriaInicial);
     setTipo(tipoInicial);
     setSubcategoria(sub);
-    limpiarFormulario(tipoInicial, sub);
+    limpiarFormulario(tipoInicial, sub, mascotaInicial);
     setMensaje('');
-  }, [tipoInicial, subcategoriaInicial, seleccionId]);
+  }, [tipoInicial, subcategoriaInicial, mascotaInicial, seleccionId]);
 
   // Si el carrito queda vacío, volver al primer paso
   useEffect(() => {
@@ -477,6 +505,7 @@ function Cotizador({
     setSubcategoria(sub);
     setMedida(medidaPorDefecto(nuevoTipo, sub));
     setOtraMedida('');
+    setConMascota(false);
     setMensaje('');
   }
 
@@ -509,13 +538,19 @@ function Cotizador({
     subcategoria,
   });
 
+  // Mascotica adicional: un precio por cada figura o pareja, según la talla
+  const puedeMascota = tipo === 'personas';
+  const mascotaActiva = puedeMascota && conMascota;
+  const precioMascotaUnidad = puedeMascota && cmValido ? precioMascotaAdicional(cm) : 0;
+  const precioMascota = mascotaActiva ? precioMascotaUnidad * cantidad : 0;
+
   // Llaveros accesorios (cada uno $7.000)
   const precioLlaveros = conLlavero ? llaveros.length * PRECIO_LLAVERO : 0;
 
   // Figura convertida en llavero ($7.000 por cada figura)
   const precioFiguraLlavero = figuraLlavero ? PRECIO_LLAVERO * cantidad : 0;
 
-  const extras = precioLlaveros + precioFiguraLlavero;
+  const extras = precioLlaveros + precioFiguraLlavero + precioMascota;
 
   const totalProducto = precioFigura === null ? null : precioFigura + extras;
 
@@ -623,7 +658,11 @@ function Cotizador({
     }
 
     if (fotos.length === 0) {
-      setMensaje('Agrega al menos una fotografía de referencia para continuar.');
+      setMensaje(
+        mascotaActiva
+          ? 'Agrega al menos una fotografía de referencia (incluye también la de tu mascotica).'
+          : 'Agrega al menos una fotografía de referencia para continuar.'
+      );
       return;
     }
 
@@ -655,6 +694,10 @@ function Cotizador({
 
       cantidad,
       precioFigura,
+
+      // Mascotica adicional
+      conMascota: mascotaActiva,
+      precioMascota,
 
       // La figura convertida en llavero
       figuraLlavero,
@@ -720,7 +763,8 @@ function Cotizador({
       total +
       (producto.precioFigura ?? 0) +
       producto.precioLlaveros +
-      producto.precioFiguraLlavero,
+      producto.precioFiguraLlavero +
+      (producto.precioMascota ?? 0),
     0
   );
 
@@ -874,6 +918,10 @@ function Cotizador({
           }`,
           `   • ${p.base ? 'Con base circular negra' : 'Sin base'}`,
         ];
+
+        if (p.conMascota) {
+          lineas.push(`   • 🐾 Con mascotica adicional: ${dinero(p.precioMascota)}`);
+        }
 
         if (p.figuraLlavero) {
           lineas.push(
@@ -1050,6 +1098,8 @@ function Cotizador({
         cantidad: p.cantidad,
         precioFigura: p.precioFigura,
         base: p.base,
+        // Mascotica adicional (si la pidieron) y lo que cuesta
+        mascotaAdicional: p.conMascota ? { precio: p.precioMascota } : null,
         figuraLlavero: p.figuraLlavero
           ? { herraje: p.herrajeFigura, forma: p.formaFigura, precio: p.precioFiguraLlavero }
           : null,
@@ -1305,6 +1355,33 @@ function Cotizador({
               </select>
             </label>
           </div>
+
+          {/* MASCOTICA ADICIONAL (solo Individual y Parejitas) */}
+          {puedeMascota && (
+            <label className="incluye-base">
+              <input
+                type="checkbox"
+                checked={conMascota}
+                onChange={(e) => setConMascota(e.target.checked)}
+              />
+
+              <div>
+                <strong>
+                  🐾 Quiero agregar una mascotica a{' '}
+                  {subcategoria === 'Parejitas' ? 'mi parejita' : 'mi figura'}
+                </strong>
+                <p>
+                  {cmValido
+                    ? `Suma ${dinero(precioMascotaUnidad)} por cada ${
+                        subcategoria === 'Parejitas' ? 'pareja' : 'figura'
+                      } (talla ${
+                        TALLAS_PERSONA.find((t) => t.cm === cm)?.letra ?? ''
+                      }, ${cm} cm). Recuerda adjuntar también la foto de tu mascotica.`
+                    : 'El valor depende de la talla que elijas.'}
+                </p>
+              </div>
+            </label>
+          )}
 
           {/* PRECIO DE LA FIGURA */}
           <div className="precio-figura">
@@ -1634,7 +1711,9 @@ function Cotizador({
             />
 
             <small className="ayuda-campo">
-              Obligatorio: agrega al menos una. Puedes seleccionar varias.
+              {mascotaActiva
+                ? 'Obligatorio: agrega al menos una. Incluye también la foto de tu mascotica. Puedes seleccionar varias.'
+                : 'Obligatorio: agrega al menos una. Puedes seleccionar varias.'}
             </small>
           </label>
 
@@ -1725,6 +1804,15 @@ function Cotizador({
                 {precioFigura === null ? 'Por cotizar' : dinero(precioFigura)}
               </span>
             </div>
+
+            {mascotaActiva && (
+              <div>
+                <span>
+                  🐾 Mascotica × {cantidad}
+                </span>
+                <span>{dinero(precioMascota)}</span>
+              </div>
+            )}
 
             {figuraLlavero && (
               <div>
@@ -1821,6 +1909,16 @@ function Cotizador({
                         : dinero(producto.precioFigura)}
                     </span>
                   </div>
+
+                  {producto.conMascota && (
+                    <div className="carrito-linea">
+                      <span>
+                        🐾 Mascotica adicional
+                        {producto.cantidad > 1 ? ` × ${producto.cantidad}` : ''}
+                      </span>
+                      <span>{dinero(producto.precioMascota)}</span>
+                    </div>
+                  )}
 
                   {producto.figuraLlavero && (
                     <div className="carrito-linea">
