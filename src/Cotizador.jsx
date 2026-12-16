@@ -4,7 +4,11 @@ import './Pasos.css';
 import './Mostrario.css';
 import './Descuento.css';
 import CalendarioEntrega from './CalendarioEntrega';
-import { ajustar, dinero } from './promo';
+import {
+  ajustar,
+  dinero,
+  PRECIO_LLAVERO_ACCESORIO_ACTUAL,
+} from './promo';
 import {
   aClave,
   deClave,
@@ -35,6 +39,9 @@ const TALLAS_PERSONA = [
   { letra: 'S', cm: 7.5 },
   { letra: 'M', cm: 9 },
 ];
+
+// Sellado de la figura (sin costo adicional en ninguno de los dos)
+const SELLADOS = ['Resina UV', 'Laca mate'];
 
 // Máximo de caracteres del mensaje de regalo (cuenta espacios)
 const MENSAJE_MAX = 60;
@@ -72,7 +79,11 @@ const CM_MIN = 3;
 const CM_MAX = 30;
 
 // Cada llavero (y también la figura convertida en llavero)
-const PRECIO_LLAVERO = ajustar(7000);
+// Figura convertida en llavero (sube 10 % cuando termina la promo)
+const PRECIO_FIGURA_LLAVERO = ajustar(7000);
+
+// Llavero accesorio adicional (su precio se cambia en promo.js)
+const PRECIO_LLAVERO_ACCESORIO = PRECIO_LLAVERO_ACCESORIO_ACTUAL;
 
 // ═════════════════════════════════════════════════════════════
 // ✏️ MASCOTICA ADICIONAL  ←←← CAMBIA AQUÍ LOS PRECIOS
@@ -97,7 +108,7 @@ const precioMascotaAdicional = (cm) =>
 
 // Mascotas con medida fija: estilo → precio y medida
 const MASCOTAS_FIJAS = {
-  'Bonitos y Gorditos': { precio: ajustar(50000), cm: 5.5 },
+  'Bonitos y Gorditos': { precio: ajustar(55000), cm: 5.5 },
   Cabezoncitos: { precio: ajustar(50000), cm: 5 },
 };
 
@@ -391,6 +402,9 @@ function Cotizador({
   // Respuesta obligatoria: '' (sin elegir), 'si' o 'no'
   const [respFiguraLlavero, setRespFiguraLlavero] = useState('');
 
+  // SELLADO DE LA FIGURA: '' (sin elegir), 'Resina UV' o 'Laca mate'
+  const [sellado, setSellado] = useState('');
+
   // LLAVEROS ACCESORIOS (puede haber varios, cada uno con su nombre)
   const [conLlavero, setConLlavero] = useState(false);
   const [llaveros, setLlaveros] = useState([]);
@@ -454,6 +468,7 @@ function Cotizador({
     setHerrajeFigura('Plateado');
     setFormaFigura('Circular');
     setRespFiguraLlavero('');
+    setSellado('');
     setConLlavero(false);
     setLlaveros([]);
     setRespLlaveros('');
@@ -540,10 +555,10 @@ function Cotizador({
   const precioMascota = mascotaActiva ? precioMascotaUnidad * cantidad : 0;
 
   // Llaveros accesorios (cada uno $7.000)
-  const precioLlaveros = conLlavero ? llaveros.length * PRECIO_LLAVERO : 0;
+  const precioLlaveros = conLlavero ? llaveros.length * PRECIO_LLAVERO_ACCESORIO : 0;
 
   // Figura convertida en llavero ($7.000 por cada figura)
-  const precioFiguraLlavero = figuraLlavero ? PRECIO_LLAVERO * cantidad : 0;
+  const precioFiguraLlavero = figuraLlavero ? PRECIO_FIGURA_LLAVERO * cantidad : 0;
 
   const extras = precioLlaveros + precioFiguraLlavero + precioMascota;
 
@@ -554,6 +569,9 @@ function Cotizador({
   // ¿Quiere que la figurita sea llavero? Respuesta obligatoria.
   // Si la figura mide más de 9 cm la respuesta es "No" automáticamente.
   const decisionFiguraLlavero = tamanoGrande ? 'no' : respFiguraLlavero;
+
+  // Sellado final: si la figura es llavero, siempre es resina UV
+  const selladoFinal = figuraLlavero ? 'Resina UV' : sellado;
 
   // FIGURA COMO LLAVERO: no se combina con la base ni con tamaños grandes
   function elegirFiguraLlavero(valor) {
@@ -624,6 +642,11 @@ function Cotizador({
 
     if (!decisionFiguraLlavero) {
       setMensaje('Elige si quieres que tu figurita sea un llavero (Sí o No).');
+      return;
+    }
+
+    if (!selladoFinal) {
+      setMensaje('Elige cómo quieres el sellado de tu figura: resina UV o laca mate.');
       return;
     }
 
@@ -712,6 +735,7 @@ function Cotizador({
       precioLlaveros,
 
       base: conBase,
+      sellado: selladoFinal,
 
       descripcion,
       fotos: [...fotos],
@@ -912,6 +936,7 @@ function Cotizador({
             p.precioFigura === null ? 'por cotizar' : dinero(p.precioFigura)
           }`,
           `   • ${p.base ? 'Con base circular negra' : 'Sin base'}`,
+          `   • Sellado: ${p.sellado}`,
         ];
 
         if (p.conMascota) {
@@ -928,7 +953,7 @@ function Cotizador({
           lineas.push(
             `   • Llavero accesorio ${n + 1} "${l.nombre}" (cordón ${l.cordon}, cinta ${l.cinta}, letras ${l.letras.toLowerCase()}, herraje ${l.herraje.toLowerCase()}${
               l.forma ? `, ${l.forma.toLowerCase()}` : ''
-            }): ${dinero(PRECIO_LLAVERO)}`
+            }): ${dinero(PRECIO_LLAVERO_ACCESORIO)}`
           );
         });
 
@@ -1093,6 +1118,7 @@ function Cotizador({
         cantidad: p.cantidad,
         precioFigura: p.precioFigura,
         base: p.base,
+        sellado: p.sellado,
         // Mascotica adicional (si la pidieron) y lo que cuesta
         mascotaAdicional: p.conMascota ? { precio: p.precioMascota } : null,
         figuraLlavero: p.figuraLlavero
@@ -1432,7 +1458,7 @@ function Cotizador({
                 ? `Las figuras de más de ${LLAVERO_CM_MAX} cm no pueden ser llavero. Sí puedes agregar un llavero como accesorio adicional en el paso 02.`
                 : conBase
                   ? 'No se puede combinar con la base. Desmarca la base para elegir "Sí".'
-                  : `${dinero(PRECIO_LLAVERO)} por figura · la figura lleva argolla y no lleva base`}
+                  : `${dinero(PRECIO_FIGURA_LLAVERO)} por figura · lleva argolla, no lleva base y siempre se sella con resina UV`}
             </small>
           </div>
 
@@ -1465,6 +1491,45 @@ function Cotizador({
               </div>
             </div>
           )}
+
+          {/* SELLADO DE LA FIGURA (solo figuras, no los llaveros accesorios) */}
+          <div className="campo-completo sellado-figura">
+            ¿Cómo quieres el sellado de tu figura? *
+
+            <div
+              className="estilo-opciones"
+              role="radiogroup"
+              aria-label="Sellado de la figura"
+            >
+              {SELLADOS.map((op) => (
+                <button
+                  type="button"
+                  key={op}
+                  role="radio"
+                  aria-checked={selladoFinal === op}
+                  disabled={figuraLlavero && op !== 'Resina UV'}
+                  className={`estilo-chip ${selladoFinal === op ? 'activo' : ''}`}
+                  onClick={() => setSellado(op)}
+                >
+                  {op}
+                </button>
+              ))}
+            </div>
+
+            <small className="ayuda-campo">
+              <strong>Resina UV:</strong> deja una capa más gruesa y brillante.
+            </small>
+            <small className="ayuda-campo">
+              <strong>Laca mate:</strong> deja un acabado mate, con una capa más
+              delgada.
+            </small>
+            <small className="ayuda-campo">
+              {figuraLlavero
+                ? 'Como tu figura será llavero, se sella siempre con resina UV. '
+                : ''}
+              Las dos opciones tienen el mismo precio.
+            </small>
+          </div>
 
           {/* BASE OPCIONAL */}
           <label className={`incluye-base ${figuraLlavero ? 'bloqueada' : ''}`}>
@@ -1539,7 +1604,7 @@ function Cotizador({
             </div>
 
             <small className="ayuda-campo">
-              {dinero(PRECIO_LLAVERO)} cada llavero · es un accesorio adicional
+              {dinero(PRECIO_LLAVERO_ACCESORIO)} cada llavero · es un accesorio adicional
             </small>
           </div>
 
@@ -1565,7 +1630,7 @@ function Cotizador({
                     <strong>Llavero {indice + 1}</strong>
 
                     <span>
-                      {dinero(PRECIO_LLAVERO)}
+                      {dinero(PRECIO_LLAVERO_ACCESORIO)}
                       <button
                         type="button"
                         onClick={() => quitarLlavero(llavero.id)}
@@ -1820,7 +1885,7 @@ function Cotizador({
               <div>
                 <span>
                   {llaveros.length} {llaveros.length === 1 ? 'llavero' : 'llaveros'} ×{' '}
-                  {dinero(PRECIO_LLAVERO)}
+                  {dinero(PRECIO_LLAVERO_ACCESORIO)}
                 </span>
                 <span>{dinero(precioLlaveros)}</span>
               </div>
@@ -1933,7 +1998,7 @@ function Cotizador({
                         cordón {llavero.cordon} · cinta {llavero.cinta} · letras {llavero.letras.toLowerCase()} · {llavero.herraje.toLowerCase()}
                         {llavero.forma ? ` · ${llavero.forma.toLowerCase()}` : ''}
                       </span>
-                      <span>{dinero(PRECIO_LLAVERO)}</span>
+                      <span>{dinero(PRECIO_LLAVERO_ACCESORIO)}</span>
                     </div>
                   ))}
 
@@ -1941,6 +2006,11 @@ function Cotizador({
                     <span>
                       {producto.base ? 'Con base circular negra' : 'Sin base'}
                     </span>
+                    <span>$ 0</span>
+                  </div>
+
+                  <div className="carrito-linea">
+                    <span>Sellado: {producto.sellado}</span>
                     <span>$ 0</span>
                   </div>
 
