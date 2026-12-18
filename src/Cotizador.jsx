@@ -4,6 +4,7 @@ import './Pasos.css';
 import './Mostrario.css';
 import './Descuento.css';
 import CalendarioEntrega from './CalendarioEntrega';
+import { DEPARTAMENTOS, MUNICIPIOS, TARIFAS, obtenerMunicipio, calcularEnvio } from './envios';
 import {
   ajustar,
   dinero,
@@ -365,7 +366,10 @@ const ENVIO_VACIO = {
   documento: '',
   celular: '',
   correo: '',
+  departamento: '',
+  codigoMunicipio: '',
   ciudad: '',
+  areaEntrega: '',
   tipoDireccion: 'Casa',
   direccion: '',
   complemento: '',
@@ -625,6 +629,8 @@ function Cotizador({
   function agregarAlCarrito() {
     setMensaje('');
 
+    if (enviando) return;
+
     if (paso === 'listo') {
       setMensaje('Tu pedido ya fue enviado. Pulsa "Hacer otro pedido" para empezar uno nuevo.');
       return;
@@ -749,7 +755,8 @@ function Cotizador({
     // Agregar sin eliminar los productos anteriores.
     setCarrito((actual) => [...actual, nuevoProducto]);
 
-    // Si había avanzado de paso, vuelve al inicio para revisar el nuevo total
+    // Una modificación del carrito obliga a revisar el anticipo.
+    setComprobante(null);
     setPaso('carrito');
     setEstadoEnvio('');
 
@@ -766,9 +773,13 @@ function Cotizador({
 
   // ELIMINAR PRODUCTO
   function eliminarDelCarrito(id) {
-    setCarrito((actual) =>
-      actual.filter((producto) => producto.id !== id)
-    );
+    if (enviando || paso === 'listo') return;
+    setCarrito((actual) => actual.filter((producto) => producto.id !== id));
+    setComprobante(null);
+    setPaso('carrito');
+    setEstadoEnvio('');
+    setAceptaFecha(false);
+    setErrorFecha('');
   }
 
   // RESUMEN DEL CARRITO
@@ -787,12 +798,18 @@ function Cotizador({
     0
   );
 
-  // Descuento, total final y anticipo (50 % del total con descuento)
+  // El descuento afecta únicamente los productos. El mínimo de envío gratis
+  // se evalúa DESPUÉS del descuento, sin sumar el costo del propio envío.
   const valorDescuento = descuentoActivo
     ? Math.round((totalConocido * PORCENTAJE_DESCUENTO) / 100)
     : 0;
-  const totalFinal = totalConocido - valorDescuento;
-  const anticipo = Math.ceil(totalFinal / 2);
+  const subtotalNeto = totalConocido - valorDescuento;
+  const municipioSeleccionado = obtenerMunicipio(envio.departamento, envio.codigoMunicipio);
+  const resultadoEnvio = calcularEnvio(envio, subtotalNeto);
+  const costoEnvio = resultadoEnvio?.costo ?? null;
+  const totalFinal = costoEnvio === null ? null : subtotalNeto + costoEnvio;
+  const anticipo = totalFinal === null ? null : Math.ceil(totalFinal / 2);
+  const saldo = totalFinal === null ? null : totalFinal - anticipo;
 
   // ─────────────────────────────────────────
   // FECHA DE ENTREGA
@@ -846,6 +863,8 @@ function Cotizador({
   // CÓDIGO DE DESCUENTO
   // ─────────────────────────────────────────
   function aplicarCodigo() {
+    if (paso !== 'carrito' || enviando) return;
+    setComprobante(null);
     const escrito = codigoEscrito.trim().toUpperCase();
 
     if (!escrito) {
@@ -864,6 +883,8 @@ function Cotizador({
   }
 
   function quitarCodigo() {
+    if (paso !== 'carrito' || enviando) return;
+    setComprobante(null);
     setDescuentoActivo(false);
     setCodigoEscrito('');
     setMensajeCodigo('');
@@ -873,6 +894,12 @@ function Cotizador({
   // PASOS: PAGO → ENVÍO → WHATSAPP
   // ─────────────────────────────────────────
   function irAPago() {
+    if (carrito.length === 0 || enviando) return;
+    if (!resultadoEnvio) {
+      setEstadoEnvio('Selecciona el departamento, municipio y tipo de entrega antes de continuar.');
+      document.getElementById('destino-envio')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (!aceptaFecha) {
       setErrorFecha(
         'Marca la casilla para confirmar que estás consciente de la fecha de entrega.'
@@ -899,12 +926,43 @@ function Cotizador({
   }
 
   function irAEnvio() {
+    if (!resultadoEnvio) {
+      setPaso('carrito');
+      setEstadoEnvio('Confirma el destino antes de pagar.');
+      return;
+    }
     if (!carritoTieneCotizacion && !comprobante) {
       setEstadoEnvio('Adjunta el comprobante de pago del anticipo para continuar.');
       return;
     }
     setEstadoEnvio('');
     setPaso('envio');
+  }
+
+  // Selección del destino antes del pago. Al cambiarlo, se invalida
+  // el comprobante anterior para evitar enviar un anticipo de otro total.
+  function cambiarDestino(campo, valor) {
+    if (paso !== 'carrito' || enviando) return;
+    setComprobante(null);
+    setEstadoEnvio('');
+    setEnvio((actual) => {
+      if (campo === 'departamento') {
+        return { ...actual, departamento: valor, codigoMunicipio: '', ciudad: '', areaEntrega: '', direccion: '', barrio: '', complemento: '' };
+      }
+      if (campo === 'codigoMunicipio') {
+        const municipio = obtenerMunicipio(actual.departamento, valor);
+        return {
+          ...actual, codigoMunicipio: municipio?.codigo ?? '', ciudad: municipio?.nombre ?? '',
+          areaEntrega: municipio?.areaNoMunicipalizada ? 'rural' : '',
+          direccion: '', barrio: '', complemento: '',
+        };
+      }
+      if (campo === 'areaEntrega') {
+        const municipio = obtenerMunicipio(actual.departamento, actual.codigoMunicipio);
+        return { ...actual, areaEntrega: municipio?.areaNoMunicipalizada ? 'rural' : valor, barrio: '' };
+      }
+      return actual;
+    });
   }
 
   function cambiarEnvio(campo, valor) {
@@ -919,9 +977,12 @@ function Cotizador({
       return 'Escribe un número de celular válido (10 dígitos).';
     if (!/^\S+@\S+\.\S+$/.test(envio.correo.trim()))
       return 'Escribe un correo electrónico válido.';
-    if (!envio.ciudad.trim()) return 'Escribe tu ciudad.';
+    if (!resultadoEnvio) return 'Confirma el destino de tu pedido.';
+    if (!carritoTieneCotizacion && !comprobante) return 'Adjunta el comprobante del anticipo.';
     if (!envio.direccion.trim()) return 'Escribe tu dirección.';
-    if (!envio.barrio.trim()) return 'Escribe tu barrio.';
+    if (!envio.barrio.trim()) return envio.areaEntrega === 'rural'
+      ? 'Escribe el nombre de la vereda, finca o sector.'
+      : 'Escribe tu barrio.';
     return '';
   }
 
@@ -981,14 +1042,17 @@ function Cotizador({
     // Líneas del descuento (solo si hay código aplicado)
     const bloqueDescuento = descuentoActivo
       ? [
-          `🏷️ *Subtotal:* ${dinero(totalConocido)}`,
+          `🏷️ *Subtotal productos:* ${dinero(totalConocido)}`,
           `🎟️ *Código ${CODIGO_DESCUENTO.trim().toUpperCase()} (-${PORCENTAJE_DESCUENTO} %):* -${dinero(valorDescuento)}`,
         ]
-      : [];
+      : [`🏷️ *Subtotal productos:* ${dinero(totalConocido)}`];
 
+    const bloqueEnvio = [
+      `📦 *Envío (zona ${resultadoEnvio.zona} · ${resultadoEnvio.nombre}):* ${costoEnvio === 0 ? 'Gratis' : dinero(costoEnvio)}${carritoTieneCotizacion ? ' (provisional)' : ''}`,
+    ];
     const bloqueTotal = carritoTieneCotizacion
       ? `💰 *Valores conocidos:* ${dinero(totalFinal)}\n   _(hay figuras por cotizar: me confirman el valor)_`
-      : `💰 *Total:* ${dinero(totalFinal)}\n💳 *Anticipo (50 %):* ${dinero(anticipo)}`;
+      : `💰 *Total:* ${dinero(totalFinal)}\n💳 *Anticipo (50 %):* ${dinero(anticipo)}\n💳 *Saldo restante:* ${dinero(saldo)}`;
 
     // Fecha en la que el cliente necesita el pedido (solo si la eligió)
     let bloqueFecha = [];
@@ -1014,6 +1078,7 @@ function Cotizador({
       '',
       '──────────────',
       ...bloqueDescuento,
+      ...bloqueEnvio,
       bloqueTotal,
       ...bloqueFecha,
       '✅ Estoy consciente de la fecha de entrega',
@@ -1024,7 +1089,8 @@ function Cotizador({
       '📦 *DATOS DE ENVÍO*',
       `👤 ${envio.nombre}`,
       `📱 ${envio.celular}`,
-      `📍 ${envio.ciudad} · ${envio.barrio}`,
+      `📍 ${envio.ciudad}, ${envio.departamento} · ${envio.areaEntrega === 'rural' ? 'Rural / vereda' : 'Casco urbano'}`,
+      `🏠 ${envio.direccion}${envio.complemento ? ' · ' + envio.complemento : ''} · ${envio.barrio}`,
       '',
       '¡Gracias! Quedo pendiente 💛',
     ].join('\n');
@@ -1090,7 +1156,14 @@ function Cotizador({
       codigoDescuento: descuentoActivo ? CODIGO_DESCUENTO.trim().toUpperCase() : '',
       porcentajeDescuento: descuentoActivo ? PORCENTAJE_DESCUENTO : 0,
       descuento: valorDescuento,
+      subtotalNeto,
+      costoEnvio,
+      zonaEnvio: resultadoEnvio.zona,
+      tipoZonaEnvio: resultadoEnvio.nombre,
+      envioGratis: costoEnvio === 0,
       total: totalFinal,
+      anticipo: carritoTieneCotizacion ? null : anticipo,
+      saldo: carritoTieneCotizacion ? null : saldo,
       porCotizar: carritoTieneCotizacion,
       comprobante: comprobanteUrl,
       // Fecha en que el cliente necesita el pedido (vacía si no eligió)
@@ -1106,6 +1179,11 @@ function Cotizador({
         celular: envio.celular.trim(),
         correo: envio.correo.trim(),
         ciudad: envio.ciudad.trim(),
+        departamento: envio.departamento,
+        codigoMunicipio: envio.codigoMunicipio,
+        areaEntrega: envio.areaEntrega,
+        zonaEnvio: resultadoEnvio.zona,
+        costoEnvio,
         tipoDireccion: envio.tipoDireccion,
         direccion: envio.direccion.trim(),
         complemento: envio.complemento.trim(),
@@ -1423,7 +1501,7 @@ function Cotizador({
               `Realista de 5 cm: ${dinero(precioIndividual(5))} · de 6.5 cm: ${dinero(precioIndividual(6.5))}. El precio se ajusta según el tamaño. `}
             {tipo === 'personalizada' &&
               `12 cm: 1 figura ${dinero(precioCreacion(12, 1))} · 2 figuras ${dinero(precioCreacion(12, 2))}. El precio se ajusta según el tamaño. `}
-            Envío incluido · Entrega en {tiempoEntrega(tipo, subcategoria)}.
+            Envío calculado según tu destino · Entrega en {tiempoEntrega(tipo, subcategoria)}.
           </p>
 
           {/* FIGURITA CONVERTIDA EN LLAVERO: hay que elegir Sí o No */}
@@ -1907,6 +1985,7 @@ function Cotizador({
             type="button"
             className="cotizador-agregar"
             onClick={agregarAlCarrito}
+            disabled={enviando || paso === 'listo'}
           >
             Agregar al carrito +
           </button>
@@ -1947,6 +2026,7 @@ function Cotizador({
                       <button
                         type="button"
                         onClick={() => eliminarDelCarrito(producto.id)}
+                        disabled={enviando}
                         aria-label="Eliminar producto"
                       >
                         Quitar
@@ -2132,31 +2212,117 @@ function Cotizador({
             </div>
           )}
 
+          {/* DESTINO: se elige antes de calcular el anticipo */}
+          {carrito.length > 0 && paso === 'carrito' && (
+            <div className="destino-envio" id="destino-envio">
+              <h4>¿A dónde enviamos tu pedido?</h4>
+              <p>Elige tu destino para calcular el envío.</p>
+              <div className="envio-form">
+                <label>
+                  <span>Departamento *</span>
+                  <select
+                    value={envio.departamento}
+                    onChange={(e) => cambiarDestino('departamento', e.target.value)}
+                    autoComplete="address-level1"
+                    required
+                  >
+                    <option value="">Selecciona un departamento</option>
+                    {DEPARTAMENTOS.map((d) => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>Ciudad o municipio *</span>
+                  <select
+                    value={envio.codigoMunicipio}
+                    onChange={(e) => cambiarDestino('codigoMunicipio', e.target.value)}
+                    disabled={!envio.departamento}
+                    required
+                  >
+                    <option value="">Selecciona tu municipio</option>
+                    {(MUNICIPIOS[envio.departamento] || []).map((m) => (
+                      <option key={m.codigo} value={m.codigo}>
+                        {m.nombre}{m.areaNoMunicipalizada ? ' (área no municipalizada)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Tipo de entrega *</span>
+                  <select
+                    value={envio.areaEntrega}
+                    onChange={(e) => cambiarDestino('areaEntrega', e.target.value)}
+                    disabled={!municipioSeleccionado || municipioSeleccionado.areaNoMunicipalizada}
+                    required
+                  >
+                    <option value="">Selecciona el tipo de entrega</option>
+                    <option value="urbana">Casco urbano</option>
+                    <option value="rural">Vereda, finca o zona rural especial</option>
+                  </select>
+                </label>
+              </div>
+              {resultadoEnvio && (
+                <div className={`envio-resultado ${costoEnvio === 0 ? 'envio-gratis' : ''}`} role="status" aria-live="polite">
+                  <div className="envio-resultado-linea">
+                    <span>Zona {resultadoEnvio.zona} · {resultadoEnvio.nombre}</span>
+                    <strong>{costoEnvio === 0 ? 'Gratis' : dinero(costoEnvio)}</strong>
+                  </div>
+                  {resultadoEnvio.zona === 1 && <p>Envío gratuito sin compra mínima.</p>}
+                  {resultadoEnvio.zona === 4 && <p>Tarifa rural fija, sin envío gratis.</p>}
+                  {(resultadoEnvio.zona === 2 || resultadoEnvio.zona === 3) && (
+                    costoEnvio === 0
+                      ? <p>¡Tu pedido tiene envío gratis!</p>
+                      : <p>Te faltan {dinero(resultadoEnvio.faltante)} en productos para el envío gratis.</p>
+                  )}
+                  {carritoTieneCotizacion && <p>Valor provisional hasta confirmar el precio de todas las figuras.</p>}
+                </div>
+              )}
+              <details className="envio-politica">
+                <summary>Ver tarifas de envío</summary>
+                <ul>
+                  <li>Bogotá, Soacha, Chía, Cota, Funza, Madrid y Mosquera: gratis en casco urbano.</li>
+                  <li>Nacional: {dinero(TARIFAS[2].tarifa)}; gratis desde {dinero(TARIFAS[2].minimoGratis)}.</li>
+                  <li>Difícil acceso: {dinero(TARIFAS[3].tarifa)}; gratis en compras superiores a {dinero(TARIFAS[3].minimoGratis - 1)}.</li>
+                  <li>Veredas y zonas rurales especiales: {dinero(TARIFAS[4].tarifa)}, sin envío gratis.</li>
+                </ul>
+                <p>Los mínimos de compra se calculan después de aplicar los descuentos.</p>
+              </details>
+              <p className="envio-cobertura">Despachamos desde Bogotá. Envíos sujetos a cobertura de la transportadora; destinos especiales se confirman por WhatsApp.</p>
+            </div>
+          )}
+
+          {carrito.length > 0 && paso !== 'carrito' && resultadoEnvio && (
+            <div className="envio-destino-confirmado">
+              <strong>{envio.ciudad}, {envio.departamento}</strong>
+              <small>{envio.areaEntrega === 'rural' ? 'Vereda / zona rural' : 'Casco urbano'} · Zona {resultadoEnvio.zona}</small>
+            </div>
+          )}
+
           {/* TOTAL */}
           {carrito.length > 0 && (
             <div className="carrito-total">
+              <div className="carrito-subtotal">
+                <span>Subtotal de productos</span>
+                <strong>{dinero(totalConocido)}</strong>
+              </div>
               {descuentoActivo && (
-                <>
-                  <div className="carrito-subtotal">
-                    <span>Subtotal</span>
-                    <strong>{dinero(totalConocido)}</strong>
-                  </div>
-
-                  <div className="carrito-descuento">
-                    <span>Descuento ({PORCENTAJE_DESCUENTO} %)</span>
-                    <strong>-{dinero(valorDescuento)}</strong>
-                  </div>
-                </>
+                <div className="carrito-descuento">
+                  <span>Descuento ({PORCENTAJE_DESCUENTO} %)</span>
+                  <strong>-{dinero(valorDescuento)}</strong>
+                </div>
               )}
-
-              <div>
-                <span>
-                  {carritoTieneCotizacion ? 'Valores conocidos' : 'Total'}
-                </span>
-                <strong>{dinero(totalFinal)}</strong>
+              <div className="carrito-envio-linea">
+                <span>Envío{carritoTieneCotizacion && resultadoEnvio ? ' (provisional)' : ''}</span>
+                <strong>{costoEnvio === null ? 'Por calcular' : costoEnvio === 0 ? 'Gratis' : dinero(costoEnvio)}</strong>
               </div>
 
-              {carritoTieneCotizacion ? (
+              <div className="carrito-total-final">
+                <span>{carritoTieneCotizacion ? 'Valores conocidos' : totalFinal === null ? 'Total de productos' : 'Total con envío'}</span>
+                <strong>{dinero(totalFinal ?? subtotalNeto)}</strong>
+              </div>
+
+              {totalFinal === null ? (
+                <p>Selecciona el destino para conocer el total y el anticipo.</p>
+              ) : carritoTieneCotizacion ? (
                 <p>
                   Algunas figuras requieren cotización. El total definitivo
                   y el anticipo del 50 % se calcularán cuando confirmemos
@@ -2171,7 +2337,8 @@ function Cotizador({
 
                   <p>
                     El anticipo no es reembolsable. El otro 50 % se paga
-                    cuando tu pedido esté listo. Envío incluido.
+                    cuando tu pedido esté listo. El envío está incluido en el total mostrado.
+                    Si modificas el pedido después de pagar, confirma el nuevo anticipo con nosotros.
                   </p>
                 </>
               )}
@@ -2200,6 +2367,7 @@ function Cotizador({
               {/* INICIO */}
               {paso === 'carrito' && (
                 <>
+                  {estadoEnvio && <p className="pedido-estado" role="alert">{estadoEnvio}</p>}
                   <button
                     type="button"
                     className="cotizador-agregar"
@@ -2209,7 +2377,7 @@ function Cotizador({
                   </button>
 
                   <p className="flujo-nota">
-                    Sigue el pago del anticipo y tus datos de envío.
+                    Confirma el destino, realiza el pago del anticipo y completa tus datos de envío.
                   </p>
                 </>
               )}
@@ -2372,15 +2540,6 @@ function Cotizador({
                     </label>
 
                     <label>
-                      <span>Ciudad</span>
-                      <input
-                        type="text"
-                        value={envio.ciudad}
-                        onChange={(e) => cambiarEnvio('ciudad', e.target.value)}
-                      />
-                    </label>
-
-                    <label>
                       <span>Tipo de dirección</span>
                       <select
                         value={envio.tipoDireccion}
@@ -2391,15 +2550,16 @@ function Cotizador({
                         <option value="Casa">Casa</option>
                         <option value="Apartamento">Apartamento</option>
                         <option value="Oficina">Oficina</option>
+                        {envio.areaEntrega === 'rural' && <option value="Finca / vereda">Finca / vereda</option>}
                         <option value="Otro">Otro</option>
                       </select>
                     </label>
 
                     <label>
-                      <span>Dirección (número y nomenclatura)</span>
+                      <span>{envio.areaEntrega === 'rural' ? 'Dirección y referencias para llegar' : 'Dirección (número y nomenclatura)'}</span>
                       <input
                         type="text"
-                        placeholder="Ej. Cra 7 #6B-30"
+                        placeholder={envio.areaEntrega === 'rural' ? 'Ej. finca, km, vía o referencia' : 'Ej. Cra 7 #6B-30'}
                         value={envio.direccion}
                         onChange={(e) => cambiarEnvio('direccion', e.target.value)}
                       />
@@ -2418,7 +2578,7 @@ function Cotizador({
                     </label>
 
                     <label>
-                      <span>Barrio</span>
+                      <span>{envio.areaEntrega === 'rural' ? 'Vereda, finca o sector' : 'Barrio'}</span>
                       <input
                         type="text"
                         value={envio.barrio}

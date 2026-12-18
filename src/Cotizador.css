@@ -675,3 +675,103 @@
   font-size: 0.78rem;
   font-weight: 400;
 }
+/* DESTINO Y TARIFAS · AJÁ STUDIO */
+.destino-envio {
+  margin-top: 22px;
+  padding: 17px;
+  border: 1px solid #e8ded3;
+  border-radius: 12px;
+  background: #f8f3eb;
+  scroll-margin-top: 100px;
+}
+.destino-envio h4 {
+  margin: 0 0 6px;
+  color: #753f43;
+  font-family: Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+.destino-envio > p {
+  margin: 0 0 14px;
+  color: #756862;
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.destino-envio .envio-form {
+  display: grid;
+  gap: 12px;
+}
+.destino-envio label {
+  display: grid;
+  gap: 5px;
+  color: #493b36;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.destino-envio select {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  background: #fffdf9;
+  color: #382c29;
+  border: 1px solid #ded4c9;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 400;
+}
+.destino-envio select:focus-visible {
+  outline: 2px solid #c68b80;
+  outline-offset: 2px;
+}
+.destino-envio select:disabled { opacity: .65; }
+.envio-resultado {
+  margin-top: 13px;
+  padding: 12px;
+  border-radius: 9px;
+  background: #fffdf9;
+  color: #753f43;
+  font-size: .82rem;
+}
+.envio-resultado.envio-gratis { background: #edf1e8; color: #405541; }
+.envio-resultado-linea {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.envio-resultado-linea strong { white-space: nowrap; }
+.envio-resultado p {
+  margin: 6px 0 0;
+  color: inherit;
+  font-size: .77rem;
+  line-height: 1.4;
+}
+.destino-envio > .envio-cobertura { margin: 12px 0 0; font-size: .73rem; }
+.envio-destino-confirmado {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  margin-top: 18px;
+  background: #edf1e8;
+  border-radius: 9px;
+  color: #405541;
+  font-size: .84rem;
+}
+.envio-destino-confirmado small { font-size: .76rem; }
+.carrito-total > .carrito-envio-linea { margin-top: 8px; }
+.carrito-total > .carrito-total-final {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e9dfd5;
+}
+.cotizador-agregar:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+.envio-politica {
+  margin-top: 12px;
+  color: #6b5752;
+  font-size: .77rem;
+  line-height: 1.5;
+}
+.envio-politica summary { color: #753f43; cursor: pointer; font-weight: 600; }
+.envio-politica ul { margin: 8px 0 6px; padding-left: 18px; }
+.envio-politica li { margin-bottom: 5px; }
+.envio-politica p { margin: 8px 0 0; }

@@ -3,7 +3,8 @@ import './App.css';
 import './Redes.css';
 import './Ajuste.css';
 import Cotizador from './Cotizador';
-import { PROMO_ACTIVA, precioTexto } from './promo';
+import { PROMO_ACTIVA, precioTexto, dinero } from './promo';
+import { TARIFAS } from './envios';
 
 // Ruta base de la página (necesaria para publicar en GitHub Pages)
 const BASE = import.meta.env.BASE_URL;
@@ -27,7 +28,7 @@ const FOTO_PORTADA = `${BASE}images/portada-nueva.webp`;
 // archivo promo.js y pon PROMO_ACTIVA = false.
 // ─────────────────────────────────────────────
 const PROMO_TEXTO =
-  '🚚 Envíos gratis hasta el 31 de diciembre · ¡Aprovecha y compra con los precios de este año!';
+  '¡Aprovecha los precios de este año! · Envío gratis en Bogotá y alrededores seleccionados';
 
 // ICONOS
 const IconoWhatsApp = () => (
@@ -73,7 +74,7 @@ const LINEAS = [
     descripcion:
       'Creamos una figura inspirada en esa persona especial, o en una pareja. Tú eliges el tamaño en centímetros. Comparte tus fotografías y cuéntanos cómo quieres que la representemos. Puedes agregar tu mascotica en ambos casos, ya sea individual o parejitas.',
     etiqueta: 'QUÉ INCLUYE',
-    incluye: ['Desde 7.5 cm', 'Tú eliges los cm', 'Pintada a mano', 'Envío incluido', 'Entrega en 7 días hábiles'],
+    incluye: ['Desde 7.5 cm', 'Tú eliges los cm', 'Pintada a mano', 'Envío según destino', 'Entrega en 7 días hábiles'],
     tipoCotizador: 'personas',
     boton: 'Quiero la mía ↗',
   },
@@ -104,7 +105,7 @@ const LINEAS = [
     descripcion:
       '¿Tienes una idea que no encaja en nuestras otras líneas? Cuéntanos qué imaginas y creemos algo especial.',
     etiqueta: 'CREA DESDE CERO',
-    incluye: ['Personajes especiales', 'Medidas a tu gusto', 'Envío incluido', 'Entrega en 9 a 11 días hábiles'],
+    incluye: ['Personajes especiales', 'Medidas a tu gusto', 'Envío según destino', 'Entrega en 9 a 11 días hábiles'],
     tipoCotizador: 'personalizada',
     boton: 'Quiero la mía ↗',
   },
@@ -237,12 +238,12 @@ function App() {
 
   return (
     <main>
-      {/* FRANJA SUPERIOR (una sola; con el aviso de envíos gratis mientras dure la promo) */}
+      {/* FRANJA SUPERIOR: promoción de productos y política permanente de envío */}
       <div className="announcement">
         {PROMO_ACTIVA ? (
           <strong style={{ color: 'var(--yellow)' }}>{PROMO_TEXTO}</strong>
         ) : (
-          'Pequeñas figuras, grandes historias ✳ Hechas para ti.'
+          `Envío gratis en Bogotá y alrededores seleccionados · Nacional gratis desde ${dinero(TARIFAS[2].minimoGratis)} en compras`
         )}
       </div>
 
@@ -558,7 +559,9 @@ function App() {
             <span>04</span>
             <h3>Empaque y envío</h3>
             <p>
-              Preparamos tu pedido para que llegue hasta ti.
+              Preparamos tu pedido para que llegue hasta ti. Envío gratis en Bogotá,
+              Soacha, Chía, Cota, Funza, Madrid y Mosquera (casco urbano).
+              Selecciona tu municipio en el cotizador para conocer el valor del envío.
             </p>
           </div>
         </div>
