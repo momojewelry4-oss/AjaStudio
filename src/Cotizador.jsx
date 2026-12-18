@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { imagenUrl } from './imagenes';
+import { tieneCarritoGuardado, leerCarrito, guardarCarrito, borrarCarrito } from './carritoLocal';
 import './Cotizador.css';
 import './Pasos.css';
 import './Mostrario.css';
@@ -7,6 +9,7 @@ import CalendarioEntrega from './CalendarioEntrega';
 import { DEPARTAMENTOS, MUNICIPIOS, TARIFAS, obtenerMunicipio, calcularEnvio } from './envios';
 import {
   ajustar,
+  PRECIOS_BASE,
   dinero,
   PRECIO_LLAVERO_ACCESORIO_ACTUAL,
 } from './promo';
@@ -27,6 +30,8 @@ import {
 //   (no importa si la escribe en mayúsculas o minúsculas).
 // PORCENTAJE_DESCUENTO: el % que se descuenta del total.
 // ═════════════════════════════════════════════════════════════
+const MODO_DEMO = import.meta.env.VITE_DEMO === 'true';
+const ETAPAS = ['Tu figura', 'Acabados', 'Accesorios', 'Tu historia'];
 const CODIGO_DESCUENTO = 'AJA10';
 const PORCENTAJE_DESCUENTO = 10;
 // ═════════════════════════════════════════════════════════════
@@ -53,23 +58,20 @@ const LLAVERO_CM_MAX = 9;
 
 // ─────────────────────────────────────────────
 // PRECIOS Y FÓRMULAS
-// Cambia aquí los valores y todo el cotizador se actualiza solo.
-//
-// IMPORTANTE: escribe siempre los precios BASE (los de la promo).
-// La función ajustar() les suma el aumento automáticamente cuando
-// apagas la promoción en el archivo promo.js.
+// Para cambiar precios y programar el aumento, abre src/promo.js.
+// El cotizador obtiene allí los valores vigentes.
 // ─────────────────────────────────────────────
 
 // Precio por centímetro de una figura individual
 // 7.5 cm = $75.000 · 9 cm = $90.000 · 12 cm = $120.000
-const PRECIO_POR_CM = ajustar(10000);
+const PRECIO_POR_CM = ajustar(PRECIOS_BASE.individualPorCm);
 
 // Precio de una pareja: se calcula con dos puntos que tú definiste
 // 7.5 cm = $130.000  y  12 cm = $200.000
 const PAREJA_CM_1 = 7.5;
-const PAREJA_PRECIO_1 = ajustar(130000);
+const PAREJA_PRECIO_1 = ajustar(PRECIOS_BASE.pareja7_5cm);
 const PAREJA_CM_2 = 12;
-const PAREJA_PRECIO_2 = ajustar(200000);
+const PAREJA_PRECIO_2 = ajustar(PRECIOS_BASE.pareja12cm);
 
 // Cada centímetro de más en una pareja suma esto (≈ $15.556)
 const PAREJA_POR_CM =
@@ -79,28 +81,27 @@ const PAREJA_POR_CM =
 const CM_MIN = 3;
 const CM_MAX = 30;
 
-// Cada llavero (y también la figura convertida en llavero)
-// Figura convertida en llavero (sube 10 % cuando termina la promo)
-const PRECIO_FIGURA_LLAVERO = ajustar(7000);
+// Convertir una figura en llavero no tiene recargo.
+const PRECIO_FIGURA_LLAVERO = 0;
 
 // Llavero accesorio adicional (su precio se cambia en promo.js)
 const PRECIO_LLAVERO_ACCESORIO = PRECIO_LLAVERO_ACCESORIO_ACTUAL;
 
 // ═════════════════════════════════════════════════════════════
-// ✏️ MASCOTICA ADICIONAL  ←←← CAMBIA AQUÍ LOS PRECIOS
+// MASCOTICA ADICIONAL — PRECIOS EN promo.js
 // ─────────────────────────────────────────────────────────────
 // Es lo que se suma cuando el cliente marca "Quiero agregar una
 // mascotica" (en Individual o en Parejitas), según el tamaño (cm).
 // Se cobra una mascotica por cada figura o pareja.
 // ═════════════════════════════════════════════════════════════
 const PRECIO_MASCOTA_POR_TALLA = {
-  7.5: ajustar(35000), // talla S
-  9: ajustar(40000), // talla M
+  7.5: ajustar(PRECIOS_BASE.mascotaAdicionalS), // talla S
+  9: ajustar(PRECIOS_BASE.mascotaAdicionalM), // talla M
 };
 
 // Si algún día hay un tamaño que no está en la lista de arriba,
 // se calcula con este valor por centímetro (≈ $4.444 por cm).
-const PRECIO_MASCOTA_POR_CM = ajustar(40000) / 9;
+const PRECIO_MASCOTA_POR_CM = ajustar(PRECIOS_BASE.mascotaAdicionalM) / 9;
 
 const precioMascotaAdicional = (cm) =>
   PRECIO_MASCOTA_POR_TALLA[cm] ??
@@ -109,8 +110,8 @@ const precioMascotaAdicional = (cm) =>
 
 // Mascotas con medida fija: estilo → precio y medida
 const MASCOTAS_FIJAS = {
-  'Bonitos y Gorditos': { precio: ajustar(50000), cm: 5.5 },
-  Cabezoncitos: { precio: ajustar(50000), cm: 5 },
+  'Bonitos y Gorditos': { precio: ajustar(PRECIOS_BASE.bonitosYGorditos), cm: 5.5 },
+  Cabezoncitos: { precio: ajustar(PRECIOS_BASE.cabezoncitos), cm: 5 },
 };
 
 // Precio de UNA figura individual según los cm
@@ -195,8 +196,7 @@ function calcularPrecioFigura({ tipo, cm, cantidad, subcategoria }) {
 // (nombre del archivo dentro de public/images/mostrario/).
 // Si la foto existe, se muestra; si no, se ve el color de respaldo.
 // ─────────────────────────────────────────────
-const BASE = import.meta.env.BASE_URL;
-const CARPETA_FOTOS = `${BASE}images/mostrario/`;
+
 
 const cuadros = (color) =>
   `repeating-conic-gradient(${color} 0% 25%, #ffffff 0% 50%) 0 0 / 12px 12px`;
@@ -221,7 +221,7 @@ const CORDONES = [
 ];
 
 const CINTAS = [
-  { nombre: 'Rosado cuadros', fondo: cuadros('#f3b6c8'), foto: 'cinta-rosado-cuadros.webp' },
+  { nombre: 'Rosado cuadros', fondo: cuadros('#f3b6c8'), foto: 'cinta-rosado-cuadros.webp.webp' },
   { nombre: 'Negro cuadros', fondo: cuadros('#1c1c1c'), foto: 'cinta-negro-cuadros.webp' },
   { nombre: 'Azul cuadros', fondo: cuadros('#7fb3e6'), foto: 'cinta-azul-cuadros.webp' },
   { nombre: 'Café cuadros', fondo: cuadros('#8b5a44'), foto: 'cinta-cafe-cuadros.webp' },
@@ -258,7 +258,7 @@ function Mostrario({ opciones, valor, onElegir, nombre }) {
           <span className="muestra-color" style={{ background: op.fondo }}>
             {op.foto && (
               <img
-                src={`${CARPETA_FOTOS}${op.foto}`}
+                src={imagenUrl('mostrario/'+op.foto)}
                 alt=""
                 loading="lazy"
                 onError={(e) => {
@@ -359,6 +359,24 @@ const crearLlavero = () => ({
   forma: 'Circular',
 });
 
+// Firma de precios: si se modifica una tarifa de producto, no se restaura un
+// carrito antiguo con un importe desactualizado.
+const FIRMA_CARRITO = JSON.stringify([3, PRECIO_POR_CM, PAREJA_PRECIO_1, PAREJA_PRECIO_2,
+  PRECIO_FIGURA_LLAVERO, PRECIO_LLAVERO_ACCESORIO, PRECIO_MASCOTA_POR_TALLA,
+  MASCOTAS_FIJAS]);
+
+function FotoReferencia({foto, onQuitar}) {
+  const imagen = useRef(null);
+  useEffect(() => {
+    const u = URL.createObjectURL(foto);
+    if (imagen.current) imagen.current.src = u;
+    return () => URL.revokeObjectURL(u);
+  }, [foto]);
+  return <figure><img ref={imagen} alt="Fotografía de referencia" />
+    <button type="button" onClick={onQuitar} aria-label={`Quitar ${foto.name}`}>×</button>
+    <figcaption>{foto.name}</figcaption></figure>;
+}
+
 // Datos de envío vacíos
 const ENVIO_VACIO = {
   nombre: '',
@@ -383,6 +401,7 @@ function Cotizador({
   tipoInicial = 'personalizada',
   subcategoriaInicial = '',
   seleccionId = 0,
+  onCarrito,
 }) {
   const subInicial = normalizarSub(tipoInicial, subcategoriaInicial);
 
@@ -428,6 +447,10 @@ function Cotizador({
 
   // CARRITO Y MENSAJES
   const [carrito, setCarrito] = useState([]);
+  const [etapa, setEtapa] = useState(0);
+  const [guardarLocal, setGuardarLocal] = useState(tieneCarritoGuardado);
+  const [carritoListo, setCarritoListo] = useState(!tieneCarritoGuardado());
+  const [notaGuardado, setNotaGuardado] = useState('');
   const [mensaje, setMensaje] = useState('');
 
   // CÓDIGO DE DESCUENTO
@@ -457,6 +480,32 @@ function Cotizador({
   const [estadoEnvio, setEstadoEnvio] = useState('');
   const [enviando, setEnviando] = useState(false);
 
+  useEffect(() => {
+    let activo = true;
+    if (!tieneCarritoGuardado()) return undefined;
+    leerCarrito(FIRMA_CARRITO).then(productos => {
+      if (!activo) return;
+      setCarrito(productos);
+      if (!productos.length) { setGuardarLocal(false); setNotaGuardado('El carrito anterior venció o sus precios cambiaron.'); }
+    }).catch(() => {
+      if (activo) { setGuardarLocal(false); setNotaGuardado('No pudimos recuperar tu carrito.'); }
+    }).finally(() => { if (activo) setCarritoListo(true); });
+    return () => { activo = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!carritoListo || MODO_DEMO) return;
+    if (guardarLocal && carrito.length && paso !== 'listo') {
+      guardarCarrito(carrito, FIRMA_CARRITO)
+        .then(() => setNotaGuardado('Guardado en este dispositivo.'))
+        .catch(() => { setNotaGuardado('No se pudo guardar el carrito.'); setGuardarLocal(false); });
+    } else if (tieneCarritoGuardado() || guardarLocal) {
+      borrarCarrito().catch(() => {});
+    }
+  }, [carrito, guardarLocal, carritoListo, paso]);
+
+  useEffect(() => { onCarrito?.(paso === 'listo' ? 0 : carrito.length); }, [carrito.length, paso, onCarrito]);
+
   const nombreTipo = {
     personalizada: 'Personalizados',
     personas: 'Igual, pero mini',
@@ -482,6 +531,7 @@ function Cotizador({
     setEsRegalo(false);
     setRegaloPara('');
     setRegaloMensaje('');
+    setEtapa(0);
   }
 
   // CUANDO ELIGEN "CÓMO QUIERO LA MÍA" EN UNA LÍNEA:
@@ -558,10 +608,10 @@ function Cotizador({
   const precioMascotaUnidad = puedeMascota && cmValido ? precioMascotaAdicional(cm) : 0;
   const precioMascota = mascotaActiva ? precioMascotaUnidad * cantidad : 0;
 
-  // Llaveros accesorios (cada uno $7.000)
+  // Solo se cobran los accesorios que el cliente elige añadir.
   const precioLlaveros = conLlavero ? llaveros.length * PRECIO_LLAVERO_ACCESORIO : 0;
 
-  // Figura convertida en llavero ($7.000 por cada figura)
+  // La figura como llavero conserva el precio de la figura.
   const precioFiguraLlavero = figuraLlavero ? PRECIO_FIGURA_LLAVERO * cantidad : 0;
 
   const extras = precioLlaveros + precioFiguraLlavero + precioMascota;
@@ -625,80 +675,49 @@ function Cotizador({
     );
   }
 
-  // AGREGAR PRODUCTO
+  // Validación de cada pantalla, además de la comprobación final.
+  function errorEtapa(n) {
+    if (n === 0 && medidaLibre && !cmValido)
+      return `Indica una medida válida entre ${CM_MIN} y ${CM_MAX} cm.`;
+    if (n === 1) {
+      if (figuraLlavero && tamanoGrande) return 'Las figuras de más de 9 cm no pueden ser llavero.';
+      if (!decisionFiguraLlavero) return 'Elige si quieres convertir tu figurita en llavero (Sí o No).';
+      if (!selladoFinal) return 'Elige el sellado de tu figura: resina UV o laca mate.';
+    }
+    if (n === 2) {
+      if (!respLlaveros) return 'Elige si quieres agregar llaveros personalizados (Sí o No).';
+      if (conLlavero) {
+        const i = llaveros.findIndex(l => !l.nombre.trim() || !l.cordon || !l.cinta);
+        if (i !== -1) return `Completa el nombre, el cordón y la cinta del llavero ${i+1}.`;
+      }
+    }
+    if (n === 3) {
+      if (!fotos.length) return 'Agrega al menos una fotografía de referencia para continuar.';
+      if (esRegalo && !regaloPara.trim()) return 'Escribe el nombre de la persona que recibirá el regalo.';
+      if (esRegalo && !regaloMensaje.trim()) return 'Escribe el mensaje especial del regalo.';
+    }
+    return '';
+  }
+
+  function moverEtapa(n) {
+    if (n > etapa) {
+      const error = errorEtapa(etapa);
+      if (error) { setMensaje(error); return; }
+    }
+    setMensaje(''); setEtapa(n);
+    requestAnimationFrame(() => document.getElementById('aj-wizard')?.scrollIntoView({behavior:'smooth',block:'start'}));
+  }
+
   function agregarAlCarrito() {
     setMensaje('');
-
-    if (enviando) return;
-
+    if (enviando || !carritoListo) return;
     if (paso === 'listo') {
       setMensaje('Tu pedido ya fue enviado. Pulsa "Hacer otro pedido" para empezar uno nuevo.');
       return;
     }
-
-    if (medidaLibre && !cmValido) {
-      setMensaje(`Indica una medida válida para tu figura (entre ${CM_MIN} y ${CM_MAX} cm).`);
-      return;
-    }
-
-    if (figuraLlavero && tamanoGrande) {
-      setMensaje(`Las figuras de más de ${LLAVERO_CM_MAX} cm no pueden ser llavero.`);
-      return;
-    }
-
-    if (!decisionFiguraLlavero) {
-      setMensaje('Elige si quieres que tu figurita sea un llavero (Sí o No).');
-      return;
-    }
-
-    if (!selladoFinal) {
-      setMensaje('Elige cómo quieres el sellado de tu figura: resina UV o laca mate.');
-      return;
-    }
-
-    if (!respLlaveros) {
-      setMensaje('Elige si quieres agregar llaveros personalizados (Sí o No).');
-      return;
-    }
-
-    if (conLlavero) {
-      const sinNombre = llaveros.findIndex((l) => !l.nombre.trim());
-      if (sinNombre !== -1) {
-        setMensaje(`Escribe el nombre del llavero ${sinNombre + 1}.`);
-        return;
-      }
-
-      const sinCordon = llaveros.findIndex((l) => !l.cordon);
-      if (sinCordon !== -1) {
-        setMensaje(`Elige el color del cordón del llavero ${sinCordon + 1}.`);
-        return;
-      }
-
-      const sinCinta = llaveros.findIndex((l) => !l.cinta);
-      if (sinCinta !== -1) {
-        setMensaje(`Elige el color de la cinta del llavero ${sinCinta + 1}.`);
-        return;
-      }
-    }
-
-    if (fotos.length === 0) {
-      setMensaje(
-        mascotaActiva
-          ? 'Agrega al menos una fotografía de referencia (incluye también la de tu mascotica).'
-          : 'Agrega al menos una fotografía de referencia para continuar.'
-      );
-      return;
-    }
-
-    if (esRegalo) {
-      if (!regaloPara.trim()) {
-        setMensaje('Escribe el nombre de la persona que recibirá el regalo.');
-        return;
-      }
-      if (!regaloMensaje.trim()) {
-        setMensaje('Escribe el mensaje especial del regalo.');
-        return;
-      }
+    for (let n=0; n<ETAPAS.length; n++) {
+      const error=errorEtapa(n);
+      if(error){setEtapa(n);setMensaje(error);return;}
     }
 
     const nuevoProducto = {
@@ -931,7 +950,7 @@ function Cotizador({
       setEstadoEnvio('Confirma el destino antes de pagar.');
       return;
     }
-    if (!carritoTieneCotizacion && !comprobante) {
+    if (!MODO_DEMO && !carritoTieneCotizacion && !comprobante) {
       setEstadoEnvio('Adjunta el comprobante de pago del anticipo para continuar.');
       return;
     }
@@ -978,7 +997,7 @@ function Cotizador({
     if (!/^\S+@\S+\.\S+$/.test(envio.correo.trim()))
       return 'Escribe un correo electrónico válido.';
     if (!resultadoEnvio) return 'Confirma el destino de tu pedido.';
-    if (!carritoTieneCotizacion && !comprobante) return 'Adjunta el comprobante del anticipo.';
+    if (!MODO_DEMO && !carritoTieneCotizacion && !comprobante) return 'Adjunta el comprobante del anticipo.';
     if (!envio.direccion.trim()) return 'Escribe tu dirección.';
     if (!envio.barrio.trim()) return envio.areaEntrega === 'rural'
       ? 'Escribe el nombre de la vereda, finca o sector.'
@@ -1006,7 +1025,7 @@ function Cotizador({
 
         if (p.figuraLlavero) {
           lineas.push(
-            `   • Figura convertida en llavero (herraje ${p.herrajeFigura.toLowerCase()}, ${p.formaFigura.toLowerCase()}): ${dinero(p.precioFiguraLlavero)}`
+            `   • Figura convertida en llavero (herraje ${p.herrajeFigura.toLowerCase()}, ${p.formaFigura.toLowerCase()}): incluido`
           );
         }
 
@@ -1108,6 +1127,12 @@ function Cotizador({
       return;
     }
 
+    if (MODO_DEMO) {
+      setNumeroPedido('AJA-DEMO');
+      setEstadoEnvio('Pedido simulado. No se enviaron datos ni se efectuó un pago.');
+      setPaso('listo');
+      return;
+    }
     setEnviando(true);
 
     // Número único del pedido (el mismo en la hoja y en WhatsApp)
@@ -1236,12 +1261,16 @@ function Cotizador({
   }
 
   function abrirWhatsapp() {
+    if (MODO_DEMO) { setEstadoEnvio('WhatsApp simulado. No se abrió ningún chat.'); return; }
     const ventana = window.open(urlWhatsapp, '_blank');
     if (!ventana) window.location.href = urlWhatsapp;
   }
 
   function hacerOtroPedido() {
     setCarrito([]);
+    setGuardarLocal(false);
+    setNotaGuardado('');
+    setEtapa(0);
     setComprobante(null);
     setEnvio(ENVIO_VACIO);
     setUrlWhatsapp('');
@@ -1280,8 +1309,15 @@ function Cotizador({
       <div className="cotizador-layout">
 
         {/* FORMULARIO */}
-        <div className="cotizador-form">
-
+        <div className="cotizador-form" id="aj-wizard" style={{scrollMarginTop: '110px'}}>
+          <nav className="aj-wizard-nav" aria-label="Etapas de personalización">
+            {ETAPAS.map((titulo,i)=><button type="button" key={titulo}
+              aria-current={etapa===i?'step':undefined} disabled={i>etapa}
+              className={i<etapa?'done':''} onClick={()=>moverEtapa(i)}>
+              <span>{i<etapa?'✓':i+1}</span>{titulo}
+            </button>)}
+          </nav>
+          <div className="aj-wizard-panel" hidden={etapa!==0}>
           {/* PASO 1 */}
           <div className="cotizador-paso">
             <span className="cotizador-numero">01</span>
@@ -1294,67 +1330,25 @@ function Cotizador({
 
           <div className="cotizador-campos">
 
-            <label className="campo-completo">
+            <div className="campo-completo sin-margen">
               Tipo de figura
-
-              <select
-                value={tipo}
-                onChange={(e) => cambiarTipo(e.target.value)}
-              >
-                <option value="personalizada">
-                  Personalizados · Otras ideas o tamaños
-                </option>
-
-                <option value="personas">
-                  Igual, pero mini · Personas
-                </option>
-
-                <option value="mascotas">
-                  Ellos, pero mini · Mascotas
-                </option>
-              </select>
-            </label>
-
-            {/* INDIVIDUAL O PAREJITAS */}
-            {tipo === 'personas' && (
-              <div className="campo-completo">
-                ¿Individual o parejitas?
-
-                <div className="estilo-opciones" role="radiogroup">
-                  {opcionesPersonas.map((opcion) => (
-                    <button
-                      type="button"
-                      key={opcion}
-                      role="radio"
-                      aria-checked={subcategoria === opcion}
-                      className={`estilo-chip ${subcategoria === opcion ? 'activo' : ''}`}
-                      onClick={() => cambiarSubcategoria(opcion)}
-                    >
-                      {opcion}
-                    </button>
-                  ))}
-                </div>
+              <div className="aj-wizard-photo-grid" role="radiogroup" aria-label="Tipo de figura">
+                {[['personas','Persona','estilo-individual.webp'],['mascotas','Mascota','estilo-gorditos.webp'],['personalizada','Creación especial','personalizado-nuevo.webp']].map(([valor,titulo,foto])=>
+                  <button className="aj-wizard-photo" type="button" key={valor} role="radio" aria-checked={tipo===valor} onClick={()=>cambiarTipo(valor)}>
+                    <img src={imagenUrl(foto)} alt="" loading="lazy"/><strong>{titulo}</strong>
+                  </button>)}
               </div>
-            )}
+            </div>
 
-            {/* ESTILOS DE MASCOTAS */}
-            {tipo === 'mascotas' && (
+            {tipo !== 'personalizada' && (
               <div className="campo-completo">
-                Estilo de tu mascota
-
-                <div className="estilo-opciones" role="radiogroup">
-                  {opcionesMascotas.map((opcion) => (
-                    <button
-                      type="button"
-                      key={opcion}
-                      role="radio"
-                      aria-checked={subcategoria === opcion}
-                      className={`estilo-chip ${subcategoria === opcion ? 'activo' : ''}`}
-                      onClick={() => cambiarSubcategoria(opcion)}
-                    >
-                      {opcion}
-                    </button>
-                  ))}
+                {tipo==='personas'?'¿Individual o parejitas?':'Estilo de tu mascota'}
+                <div className="aj-wizard-photo-grid" role="radiogroup" aria-label="Estilo de figura">
+                  {(tipo==='personas' ? [['Individual','estilo-individual.webp'],['Parejitas','estilo-parejitas.webp']] :
+                   [['Bonitos y Gorditos','estilo-gorditos.webp'],['Realistas','estilo-realistas.webp'],['Cabezoncitos','estilo-cabezoncitos.webp']]).map(([opcion,foto])=>
+                    <button className="aj-wizard-photo" type="button" key={opcion} role="radio" aria-checked={subcategoria===opcion} onClick={()=>cambiarSubcategoria(opcion)}>
+                      <img src={imagenUrl(foto)} alt="" loading="lazy"/><strong>{opcion}</strong>
+                    </button>)}
                 </div>
               </div>
             )}
@@ -1504,6 +1498,15 @@ function Cotizador({
             Envío calculado según tu destino · Entrega en {tiempoEntrega(tipo, subcategoria)}.
           </p>
 
+          {((medidaLibre || tipo==='personas') ? cmValido : Boolean(MASCOTAS_FIJAS[subcategoria])) && (
+            <><div className="aj-size-visual" role="img" aria-label="Comparación ilustrativa con un celular de 15 cm">
+              <div className="mini-measure"><div className="aj-mini-bar" style={{height:`${((medidaLibre || tipo==='personas')?cm:MASCOTAS_FIJAS[subcategoria].cm)*4}px`}}/><span>{(medidaLibre || tipo==='personas')?cm:MASCOTAS_FIJAS[subcategoria].cm} cm</span></div>
+              <div className="phone-measure"><div className="aj-phone-bar" style={{height:'60px'}}/><span>Celular · 15 cm</span></div>
+            </div><p className="aj-size-caption">Comparación ilustrativa de altura, no a escala real.</p></>
+          )}
+          </div>
+          <div className="aj-wizard-panel" hidden={etapa!==1}>
+            <div className="cotizador-paso"><span className="cotizador-numero">02</span><div><h3>Los pequeños detalles</h3><p>Elige el acabado, el sellado y la base de tu figura.</p></div></div>
           {/* FIGURITA CONVERTIDA EN LLAVERO: hay que elegir Sí o No */}
           <div className="campo-completo figura-llavero">
             ¿Quieres que tu figurita sea un llavero? *
@@ -1533,10 +1536,10 @@ function Cotizador({
 
             <small className="ayuda-campo">
               {tamanoGrande
-                ? `Las figuras de más de ${LLAVERO_CM_MAX} cm no pueden ser llavero. Sí puedes agregar un llavero como accesorio adicional en el paso 02.`
+                ? `Las figuras de más de ${LLAVERO_CM_MAX} cm no pueden ser llavero. Sí puedes agregar un llavero como accesorio adicional en el paso Accesorios.`
                 : conBase
                   ? 'No se puede combinar con la base. Desmarca la base para elegir "Sí".'
-                  : `${dinero(PRECIO_FIGURA_LLAVERO)} por figura · lleva argolla, no lleva base y siempre se sella con resina UV`}
+                  : `Si eliges esta opción, incluye argolla y sellado en resina UV, sin base y sin costo adicional.`}
             </small>
           </div>
 
@@ -1628,11 +1631,11 @@ function Cotizador({
             </div>
           </label>
 
-          <div className="cotizador-separador" />
-
-          {/* PASO 2: LLAVEROS ACCESORIOS */}
+          </div>
+          <div className="aj-wizard-panel" hidden={etapa!==2}>
+          {/* PASO 3: LLAVEROS ACCESORIOS */}
           <div className="cotizador-paso">
-            <span className="cotizador-numero">02</span>
+            <span className="cotizador-numero">03</span>
 
             <div>
               <h3>Agrega llaveros</h3>
@@ -1643,7 +1646,7 @@ function Cotizador({
           {/* FOTO DE EJEMPLO DEL LLAVERO */}
           <figure className="llavero-ejemplo">
             <img
-              src={`${BASE}images/llavero-ejemplo.webp`}
+              src={imagenUrl('llavero-ejemplo.webp')}
               alt="Ejemplo de un llavero de Ajá Studio"
               loading="lazy"
               onError={(e) => {
@@ -1824,11 +1827,11 @@ function Cotizador({
             </div>
           )}
 
-          <div className="cotizador-separador" />
-
-          {/* PASO 3: FOTOGRAFÍAS */}
+          </div>
+          <div className="aj-wizard-panel" hidden={etapa!==3}>
+          {/* PASO 4: FOTOGRAFÍAS */}
           <div className="cotizador-paso">
-            <span className="cotizador-numero">03</span>
+            <span className="cotizador-numero">04</span>
 
             <div>
               <h3>Cuéntanos tu idea</h3>
@@ -1843,9 +1846,11 @@ function Cotizador({
               type="file"
               accept="image/*"
               multiple
-              onChange={(e) =>
-                setFotos(Array.from(e.target.files || []))
-              }
+              onChange={(e) => {
+                const nuevas=Array.from(e.target.files || []).filter(f=>f.type.startsWith('image/'));
+                setFotos(actual=>[...actual,...nuevas.filter(f=>!actual.some(g=>g.name===f.name&&g.size===f.size&&g.lastModified===f.lastModified))]);
+                e.target.value='';
+              }}
             />
 
             <small className="ayuda-campo">
@@ -1855,12 +1860,9 @@ function Cotizador({
             </small>
           </label>
 
-          {fotos.length > 0 && (
-            <p className="archivos-seleccionados">
-              {fotos.length} archivo(s):{' '}
-              {fotos.map((foto) => foto.name).join(', ')}
-            </p>
-          )}
+          {fotos.length > 0 && <div className="aj-photo-preview">
+            {fotos.map((foto,i)=><FotoReferencia key={foto.name+'-'+i} foto={foto} onQuitar={()=>setFotos(a=>a.filter((_,j)=>i!==j))}/>)}
+          </div>}
 
           <label className="campo-completo">
             Detalles o instrucciones especiales
@@ -1955,7 +1957,7 @@ function Cotizador({
             {figuraLlavero && (
               <div>
                 <span>Figura como llavero × {cantidad}</span>
-                <span>{dinero(precioFiguraLlavero)}</span>
+                <span>Incluido</span>
               </div>
             )}
 
@@ -1981,20 +1983,17 @@ function Cotizador({
             </div>
           </div>
 
-          <button
-            type="button"
-            className="cotizador-agregar"
-            onClick={agregarAlCarrito}
-            disabled={enviando || paso === 'listo'}
-          >
-            Agregar al carrito +
-          </button>
-
-          {mensaje && (
-            <p className="cotizador-mensaje" role="status">
-              {mensaje}
-            </p>
-          )}
+          </div>
+          <div className="aj-live-total" aria-live="polite">
+            <div>Tu mini a medida<small>Los envíos se calculan en el carrito</small></div>
+            <strong>{totalProducto===null?'Por cotizar':dinero(totalProducto)}</strong>
+          </div>
+          {mensaje && <p className="cotizador-mensaje" role="status">{mensaje}</p>}
+          <div className="aj-wizard-actions">
+            {etapa>0 && <button type="button" className="aj-outline" onClick={()=>moverEtapa(etapa-1)}>← Anterior</button>}
+            {etapa<3 ? <button type="button" className="aj-primary" onClick={()=>moverEtapa(etapa+1)}>Continuar a {ETAPAS[etapa+1].toLowerCase()} →</button>
+              : <button type="button" className="aj-primary" onClick={agregarAlCarrito} disabled={enviando||paso==='listo'||!carritoListo}>Agregar al carrito +</button>}
+          </div>
         </div>
 
         {/* CARRITO */}
@@ -2002,9 +2001,12 @@ function Cotizador({
 
           <span className="eyebrow">TU PEDIDO</span>
 
-          <h3>
-            Mi carrito <span>({carrito.length})</span>
-          </h3>
+          <h3>Mi carrito <span>({carrito.length})</span></h3>
+          {!carritoListo && <p role="status">Recuperando carrito guardado…</p>}
+          {carrito.length>0 && paso==='carrito' && !MODO_DEMO && <div className="aj-saved-cart">
+            <label><input type="checkbox" checked={guardarLocal} onChange={e=>{setGuardarLocal(e.target.checked);setNotaGuardado(''); if(!e.target.checked)borrarCarrito().catch(()=>{});}}/><span>Guardar carrito en este dispositivo por 7 días (incluye tus fotos). No se guardan datos de envío ni comprobantes.</span></label>
+            {notaGuardado&&<small role="status">{notaGuardado}</small>}
+          </div>}
 
           {carrito.length === 0 ? (
             <p className="carrito-vacio">
@@ -2067,7 +2069,7 @@ function Cotizador({
                         {producto.formaFigura.toLowerCase()}
                         {producto.cantidad > 1 ? ` × ${producto.cantidad}` : ''}
                       </span>
-                      <span>{dinero(producto.precioFiguraLlavero)}</span>
+                      <span>Incluido</span>
                     </div>
                   )}
 
@@ -2273,6 +2275,7 @@ function Cotizador({
                       ? <p>¡Tu pedido tiene envío gratis!</p>
                       : <p>Te faltan {dinero(resultadoEnvio.faltante)} en productos para el envío gratis.</p>
                   )}
+                  {(resultadoEnvio.zona===2 || resultadoEnvio.zona===3) && <div className="aj-envio-progress" role="progressbar" aria-label="Progreso para envío gratis" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(100*subtotalNeto/resultadoEnvio.minimoGratis))}><span style={{width:`${Math.min(100,100*subtotalNeto/resultadoEnvio.minimoGratis)}%`}}/></div>}
                   {carritoTieneCotizacion && <p>Valor provisional hasta confirmar el precio de todas las figuras.</p>}
                 </div>
               )}
@@ -2387,16 +2390,10 @@ function Cotizador({
                 <>
                   <h4>Paga tu anticipo</h4>
 
-                  <p className="flujo-texto">
-                    Recibimos pagos por medio de la llave Bre-B:
-                  </p>
-
-                  <div className="llave-breb">
-                    <strong>{LLAVE_BREB}</strong>
-                    <button type="button" onClick={copiarLlave}>
-                      {llaveCopiada ? '¡Copiada!' : 'Copiar'}
-                    </button>
-                  </div>
+                  {MODO_DEMO ? <p className="pedido-estado">Modo de prueba. No realices un pago ni adjuntes datos reales.</p> : <>
+                    <p className="flujo-texto">Recibimos pagos por medio de la llave Bre-B:</p>
+                    <div className="llave-breb"><strong>{LLAVE_BREB}</strong><button type="button" onClick={copiarLlave}>{llaveCopiada?'¡Copiada!':'Copiar'}</button></div>
+                  </>}
 
                   {carritoTieneCotizacion ? (
                     <p className="flujo-nota">
@@ -2424,7 +2421,7 @@ function Cotizador({
                     </p>
                   )}
 
-                  <label className="flujo-campo">
+                  {!MODO_DEMO && <label className="flujo-campo">
                     <span>
                       Comprobante de pago del anticipo
                       {!carritoTieneCotizacion && ' *'}
@@ -2437,7 +2434,7 @@ function Cotizador({
                         setComprobante(e.target.files?.[0] || null)
                       }
                     />
-                  </label>
+                  </label>}
 
                   {comprobante && (
                     <p className="flujo-nota">Adjuntaste: {comprobante.name}</p>
@@ -2621,7 +2618,7 @@ function Cotizador({
                 <div className="flujo-listo">
                   <span className="flujo-check">✓</span>
 
-                  <h4>¡Recibimos tu pedido!</h4>
+                  <h4>{MODO_DEMO?'¡Pedido de prueba listo!':'¡Recibimos tu pedido!'}</h4>
 
                   {numeroPedido && (
                     <p className="flujo-nota">
@@ -2630,9 +2627,7 @@ function Cotizador({
                   )}
 
                   <p className="flujo-texto">
-                    Guardamos tu pedido y tus datos de envío. Falta un último
-                    paso: completa tu pedido por WhatsApp para confirmarlo
-                    con nosotros.
+                    {MODO_DEMO?'Esta vista no envió datos. En la tienda real, el siguiente paso te lleva a WhatsApp.':'Completa tu pedido por WhatsApp para confirmarlo con nosotros.'}
                   </p>
 
                   {estadoEnvio && (

@@ -1,44 +1,56 @@
-// ═════════════════════════════════════════════════════════════
-// ✏️ PROMOCIÓN DE FIN DE AÑO  ←←← ESTE ES EL ÚNICO LUGAR QUE CAMBIAS
-// ─────────────────────────────────────────────────────────────
-// PROMO_ACTIVA = true  → precios de este año + aviso de envíos gratis.
-// PROMO_ACTIVA = false → desaparece el aviso y TODOS los precios de la
-//                        página suben el porcentaje de abajo.
-// ═════════════════════════════════════════════════════════════
-export const PROMO_ACTIVA = true;
+// ═══════════════════════════════════════════════════════════════════
+// EDITAR PRECIOS DE AJÁ STUDIO — TODO EN ESTE ARCHIVO (src/promo.js)
+// ═══════════════════════════════════════════════════════════════════
+// 1. Por defecto, el cambio de año es AUTOMÁTICO, usando hora de Colombia.
+//    A partir del 1 de enero de 2027 se aplicará el aumento al abrir o
+//    recargar la página. No tienes que editar el código ese día.
+// 2. Si prefieres controlar el cambio, usa MODO_PRECIOS:
+//    'automatico' = según la fecha, 'promo' = antiguos, 'nuevo' = nuevos.
+// 3. Para cambiar cuánto aumentan o la fecha, edita estos tres valores.
+export const MODO_PRECIOS = 'automatico';
+export const FECHA_NUEVOS_PRECIOS = '2027-01-01'; // año-mes-día
+export const AUMENTO_DESPUES_DE_PROMO = 10;       // porcentaje
 
-// Cuánto suben los precios cuando la promoción termina (en %)
-export const AUMENTO_DESPUES_DE_PROMO = 10;
+// Precios BASE de las figuras (pesos colombianos, antes del aumento).
+// Cambia estos valores para que la portada y el cotizador coincidan.
+export const PRECIOS_BASE = Object.freeze({
+  individualPorCm: 10000,
+  pareja7_5cm: 130000,
+  pareja12cm: 200000,
+  mascotaAdicionalS: 35000,
+  mascotaAdicionalM: 40000,
+  bonitosYGorditos: 50000,
+  cabezoncitos: 50000,
+});
 
-// Multiplicador que se aplica a todos los precios
-export const FACTOR_PRECIO = PROMO_ACTIVA
-  ? 1
-  : 1 + AUMENTO_DESPUES_DE_PROMO / 100;
-
-// ─────────────────────────────────────────────
-// Llavero ACCESORIO adicional (el que se agrega aparte de la figura)
-// Durante la promo cuesta lo de este año; cuando la promo termina
-// pasa a su precio nuevo (no usa el aumento del 10 %).
-// ─────────────────────────────────────────────
+// El accesorio personalizado tiene precio propio (NO recibe otro 10%).
 export const LLAVERO_ACCESORIO_DURANTE_PROMO = 7000;
 export const LLAVERO_ACCESORIO_DESPUES_PROMO = 10000;
+// La conversión de una figurita a llavero NO tiene costo adicional.
+// Los envíos se configuran por separado en src/envios.js.
 
-export const PRECIO_LLAVERO_ACCESORIO_ACTUAL = PROMO_ACTIVA
-  ? LLAVERO_ACCESORIO_DURANTE_PROMO
-  : LLAVERO_ACCESORIO_DESPUES_PROMO;
-
-// Aplica el aumento a un precio base (redondeado a los $100)
-export const ajustar = (valor) =>
-  Math.round((valor * FACTOR_PRECIO) / 100) * 100;
-
-// "$75.000" (para los textos de la página)
-export const precioTexto = (valor) =>
-  '$' + ajustar(valor).toLocaleString('es-CO');
-
-// "$ 75.000" (para el cotizador y el carrito)
-export const dinero = (valor) =>
-  valor.toLocaleString('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0,
-  });
+// ───── Lógica: no necesitas tocar lo que sigue ─────
+export function fechaColombia(fecha = new Date()) {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(fecha);
+  const obtener = tipo => partes.find(p => p.type === tipo).value;
+  return [obtener('year'), obtener('month'), obtener('day')].join('-');
+}
+export function preciosEn(fecha = new Date(), modo = MODO_PRECIOS) {
+  const promoActiva = modo === 'promo' || (modo === 'automatico' && fechaColombia(fecha) < FECHA_NUEVOS_PRECIOS);
+  return {
+    promoActiva,
+    factor: promoActiva ? 1 : 1 + AUMENTO_DESPUES_DE_PROMO / 100,
+    accesorio: promoActiva ? LLAVERO_ACCESORIO_DURANTE_PROMO : LLAVERO_ACCESORIO_DESPUES_PROMO,
+  };
+}
+const vigente = preciosEn();
+export const PROMO_ACTIVA = vigente.promoActiva;
+export const FACTOR_PRECIO = vigente.factor;
+export const PRECIO_LLAVERO_ACCESORIO_ACTUAL = vigente.accesorio;
+export const ajustar = (valor) => Math.round((valor * FACTOR_PRECIO) / 100) * 100;
+export const precioTexto = (valor) => '$' + ajustar(valor).toLocaleString('es-CO');
+export const dinero = (valor) => valor.toLocaleString('es-CO', {
+  style: 'currency', currency: 'COP', maximumFractionDigits: 0,
+});

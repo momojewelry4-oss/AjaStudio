@@ -112,7 +112,7 @@ export function useDiasBloqueados() {
   const [bloqueados, setBloqueados] = useState(() => new Set());
 
   useEffect(() => {
-    if (!URL_DIAS_BLOQUEADOS) return undefined;
+    if (import.meta.env.VITE_DEMO === 'true' || !URL_DIAS_BLOQUEADOS) return undefined;
 
     let cancelado = false;
 

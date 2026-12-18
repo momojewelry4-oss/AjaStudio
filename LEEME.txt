@@ -1,0 +1,74 @@
+AJÁ STUDIO — REDISEÑO + GALERÍA DE ESTUDIO + PRECIOS 2027
+========================================================
+
+1. PRUEBA ANTES DE PUBLICAR
+Abre la vista previa HTML en Chrome o Edge. No realiza pagos ni envía
+pedidos reales. Es solo una demostración, no el archivo de la tienda.
+
+2. ACTUALIZAR LA TIENDA EXISTENTE
+- Haz una copia de seguridad de tu carpeta AjaStudio.
+- Descomprime el ZIP. Copia index.html y las carpetas src y public
+  dentro de tu proyecto existente. Acepta reemplazar los archivos
+  coincidentes. No borres archivos que no estén en esta actualización.
+- Elimina public/images/mascota-rottweiler.webp si existe. El código
+  ya no la muestra. No se añadió ninguna de las otras fotos de rottweiler.
+- Conserva package.json, vite.config.js, .github y el resto del proyecto.
+- Abre la terminal en AjaStudio y ejecuta npm ci seguido de npm run dev.
+- Cuando confirmes que todo va bien, ejecuta npm run build.
+- Para publicar:
+      git add -A
+      git commit -m "Actualizar galeria y programar precios 2027"
+      git push origin main
+  (Revisa git status antes de git add -A para evitar incluir archivos
+  ajenos a la tienda.) Tu GitHub Actions desplegará la web como antes.
+
+3. ¡AQUÍ SE CAMBIAN LOS PRECIOS!
+Abre AjaStudio/src/promo.js. Las primeras líneas están comentadas.
+  MODO_PRECIOS = 'automatico'
+  FECHA_NUEVOS_PRECIOS = '2027-01-01'
+  AUMENTO_DESPUES_DE_PROMO = 10
+
+Con esos valores, los precios de figura suben 10% el 1 de enero de
+2027 a las 00:00 de Colombia, al abrir o recargar la página.
+El accesorio personalizado pasa de $7.000 a $10.000 en esa fecha.
+No tienes que editar ni volver a publicar el código ese día, siempre
+que esta versión ya esté publicada. Si dejas la página abierta desde
+el día anterior, recárgala para ver las tarifas nuevas.
+
+Si deseas controlar manualmente:
+- 'promo' conserva las tarifas antiguas aunque haya pasado esa fecha.
+- 'nuevo' activa las nuevas tarifas sin esperar a esa fecha.
+- 'automatico' usa la fecha y hora de Colombia.
+Para cambiar los precios base de cada figura, modifica PRECIOS_BASE
+en el mismo archivo. Los dos valores del accesorio están debajo.
+Las tarifas de envío se mantienen y se cambian en src/envios.js.
+El código de descuento y su porcentaje se mantienen en Cotizador.jsx.
+
+Ejemplo: figura individual S $75.000 / $82.500.
+Figura S convertida en llavero: $75.000 / $82.500 (sin recargo).
+Figura S + un accesorio personalizado: $82.000 / $92.500.
+Dos accesorios: se suma el valor de cada uno.
+
+4. FOTOS DE GALERÍA
+26 creaciones, 67 fotos (64 nuevas y 3 del proyecto existente).
+La selección abarca fotos de fondo liso de estudio y tela neutra, e
+incluye diferentes vistas de una misma figura en una sola tarjeta.
+No se incorporaron fotos del taller, de manos, capturas, referencias
+externas, modelos sin terminar ni imágenes con texto promocional.
+Se conserva la portada original en entorno natural.
+Las nuevas fotos están en public/images/galeria/ en formato WebP.
+La clasificación editable está en src/galeriaDatos.js, con cada pieza,
+su categoría y sus fotos. Para corregir un estilo o nombre de una pieza,
+edita su entrada. Para agregar otra, copia una entrada similar y guarda la
+foto en public/images/galeria/. No necesitas editar el componente Galeria.
+INVENTARIO_GALERIA.csv indica qué se hizo con cada imagen del ZIP recibido.
+
+5. PRUEBAS
+Se comprobó el compilado, el cambio de precios en Colombia antes y
+después de medianoche, el accesorio con Sí/No y dos unidades, el total
+del carrito, los filtros y las fotografías de la galería, y la vista móvil.
+No se enviaron pedidos, pagos ni fotografías a los servicios reales.
+El seguimiento sigue siendo una consulta por WhatsApp.
+
+6. LOGO
+Se restauró la marca tipográfica ajá / STUDIO de la página original, sin utilizar la fotografía del logo.
