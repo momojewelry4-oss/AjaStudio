@@ -28,14 +28,14 @@ Deno.serve(async req=>{
   if(b.accion==='config_codigo')return out({sitekey:secret&&sitekey?sitekey:null});
   if(b.accion==='abrir_codigo'){
    const code=typeof b.codigo==='string'?b.codigo.toUpperCase().replace(/[\s-]/g,''):'';
-   if(!/^[0-9A-HJKMNP-TV-Z]{20}$/.test(code)||!sitekey||!secret||typeof b.respuesta!=='string'||b.respuesta.length>2048||!b.respuesta||!['https://ajastudio.online','https://www.ajastudio.online'].includes(origin))return out({error:'Comprueba el código y la verificación de seguridad.'},400);
-   const vr=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response:b.respuesta}),signal:AbortSignal.timeout(10000)});
-   if(!vr.ok)return out({error:'No se pudo verificar la solicitud.'},503);
-   const verified=await vr.json();
-   if(verified.success!==true||verified.action!=='aja_seguimiento'||'https://'+verified.hostname!==origin)return out({error:'Verificación de seguridad vencida.'},403);
+   if(!['https://ajastudio.online','https://www.ajastudio.online'].includes(origin))return out({error:'Consulta el pedido desde ajastudio.online.'},403);
+   if(!/^[0-9A-HJKMNP-TV-Z]{20}$/.test(code))return out({error:'Comprueba el código privado de 20 caracteres.'},400);
+   // El código es aleatorio, de 100 bits y sólo se almacena como hash.
+   // Autenticación independiente de Turnstile para consultar un pedido existente.
    const token=hex(crypto.getRandomValues(new Uint8Array(32)));
-   const ok=await checked(await db.rpc('aja_codigo_abrir',{p_codigo_hash:await hash(code),p_token_hash:await hash(token)}));
-   return ok===true?out({token}):out({error:'Código no válido, vencido o temporalmente bloqueado. Escríbenos si necesitas ayuda.'},404);
+   const status=await checked(await db.rpc('aja_codigo_abrir_limitado',{p_codigo_hash:await hash(code),p_token_hash:await hash(token)}));
+   if(status==='limite')return out({error:'Hay muchas consultas en este momento. Espera un minuto y vuelve a intentar.'},429);
+   return status==='ok'?out({token}):out({error:'Código no válido, vencido o temporalmente bloqueado. Escríbenos si necesitas ayuda.'},404);
   }
   if(['emitir_codigo','codigo_admin','revocar_codigos','limpiar_media','estado_limpieza'].includes(b.accion)){
    const esAdmin=b.accion!=='emitir_codigo',uid=esAdmin?await admin():null;
@@ -75,11 +75,20 @@ Deno.serve(async req=>{
    return out({error:'Acceso no disponible'},404);
   }
   // Avisos para Apps Script usando el secreto ya configurado para Sheets.
-  if(['avisos_lote','avisos_confirmar'].includes(b.accion)){
+  if(['avisos_lote','avisos_confirmar','sergio_lote','sergio_confirmar'].includes(b.accion)){
    const key=Deno.env.get('AJA_SHEETS_SYNC_SECRET')||'';
    const x=await hash(req.headers.get('x-aja-sync-secret')||''),y=await hash(key);
    let diff=0;for(let i=0;i<x.length;i++)diff|=x.charCodeAt(i)^y.charCodeAt(i);
    if(key.length<32||diff)return out({error:'No autorizado'},401);
+   if(b.accion==='sergio_lote'){
+    const avisos=await checked(await db.rpc('aja_avisos_sergio_lote'));
+    return out({avisos});
+   }
+   if(b.accion==='sergio_confirmar'){
+    if(!Array.isArray(b.ids)||b.ids.length>10||!b.ids.length||!b.ids.every(idValido))return out({error:'Solicitud inválida'},400);
+    await checked(await db.from('aja_avisos_sergio').delete().in('id',b.ids));
+    return out({ok:true});
+   }
    if(b.accion==='avisos_lote'){
     // Evita conservar avisos enviados indefinidamente.
     await checked(await db.from('aja_avisos_taller').delete().lt('enviado_en',new Date(Date.now()-30*86400000).toISOString()));

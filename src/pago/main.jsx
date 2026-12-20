@@ -16,8 +16,15 @@ const methods={mercadopago:'Mercado Pago · pagos con tarjeta',breb:'Bre-B · tr
 const states={creado:'Preparando',pendiente:'Pendiente de confirmar',aprobado:'Confirmado',rechazado:'Rechazado',cancelado:'Cancelado',expirado:'Vencido',reembolsado:'Reembolsado',en_disputa:'En revisión'};
 async function request(accion,datos={},form){
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Necesitas el enlace privado del taller.');
- const r=await fetch(endpoint,{method:'POST',headers:form?{apikey:key}:{apikey:key,'Content-Type':'application/json'},body:form||JSON.stringify({accion,token,...datos}),cache:'no-store',referrerPolicy:'no-referrer'});
- const d=await r.json();if(!r.ok){const e=Error(d.error||'No se pudo consultar el pedido.');e.status=r.status;throw e}return d;
+ const controller=accion==='estado'?new AbortController():null;
+ const limite=controller?setTimeout(()=>controller.abort(),15000):null;
+ try{
+  const r=await fetch(endpoint,{method:'POST',headers:form?{apikey:key}:{apikey:key,'Content-Type':'application/json'},body:form||JSON.stringify({accion,token,...datos}),cache:'no-store',referrerPolicy:'no-referrer',...(controller?{signal:controller.signal}:{})});
+  const d=await r.json();if(!r.ok){const e=Error(d.error||'No se pudo consultar el pedido.');e.status=r.status;throw e}return d;
+ }catch(e){
+  if(controller?.signal.aborted)throw Error('La consulta tardó demasiado. Pulsa Actualizar pedido para volver a intentar.');
+  throw e;
+ }finally{if(limite!==null)clearTimeout(limite)}
 }
 function App(){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[medio,setMedio]=useState(''),[email,setEmail]=useState(''),[file,setFile]=useState(null),[accepted,setAccepted]=useState(false);
