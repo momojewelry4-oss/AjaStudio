@@ -12,6 +12,7 @@ export default defineConfig({
         admin: fileURLToPath(new URL('./admin.html', import.meta.url)),
         pedido: fileURLToPath(new URL('./pedido.html', import.meta.url)),
         breb: fileURLToPath(new URL('./breb.html', import.meta.url)),
+        cuenta: fileURLToPath(new URL('./mi-pedido.html', import.meta.url)),
         pago: fileURLToPath(new URL('./pago.html', import.meta.url))
       }
     }

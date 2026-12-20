@@ -14,7 +14,7 @@ function avanzarPago(data){
 }
 export function SolicitudRecibida({data}){
  const registrada=data.estado==='registrada';
- return <div className="pedido-estado" role="status"><h4>{registrada?'¡Tu pedido está registrado!':'¡Solicitud recibida!'}</h4><p>Tu referencia: <strong>{data.referencia}</strong></p><p>{registrada?'Continúa al pago de tu pedido. Selecciona Mercado Pago o Bre-B. Conserva el mismo enlace para consultar tu saldo.':'Tu encargo necesita confirmar algún detalle, fecha, cobertura o disponibilidad de cobros. No se realizó ningún cobro.'}</p><a className="cotizador-agregar" style={{display:'block',textAlign:'center'}} href={enlacePago()}>{registrada?'Ir al pago de mi pedido →':'Consultar mi pedido'}</a>{!registrada&&<p>Cuando esté confirmado podrás pagar desde ese mismo enlace.</p>}</div>;
+ return <div className="pedido-estado" role="status"><h4>{registrada?'¡Tu pedido está registrado!':'¡Solicitud recibida!'}</h4><p>Tu referencia: <strong>{data.referencia}</strong></p><p>{registrada?'Continúa al pago de tu pedido. Selecciona Mercado Pago o Bre-B. Podrás consultar el avance y el saldo desde Mi pedido con tu código privado.':'Tu encargo necesita confirmar algún detalle, fecha, cobertura o disponibilidad de cobros. No se realizó ningún cobro.'}</p><a className="cotizador-agregar" style={{display:'block',textAlign:'center'}} href={enlacePago()}>{registrada?'Ir al pago de mi pedido →':'Consultar mi pedido'}</a>{!registrada&&<p>Cuando esté confirmado podrás pagar desde ese mismo enlace.</p>}</div>;
 }
 export function ContinuarFotos({estado,onDone}){
  const [pendientes,setPendientes]=useState({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[progreso,setProgreso]=useState('');

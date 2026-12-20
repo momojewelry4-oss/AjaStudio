@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PROYECTO_URL,CLAVE_PUBLICABLE} from '../admin/config';
+import CodigoPedido from '../cliente/CodigoPedido';
+import SeguimientoPedido from '../cliente/SeguimientoPedido';
 import InformacionComercial from '../InformacionComercial';
 import {comprimirWebp} from '../comprimirWebp';
 import '../pedido/pedido.css';
@@ -9,9 +11,8 @@ const key=(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||CLAVE_PUBLICABLE).trim
 const token=new URLSearchParams(location.hash.slice(1)).get('token')||'';
 const money=n=>n==null?'Por confirmar':new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 const labels={anticipo:'Anticipo del 50 %',saldo:'Saldo restante',completo:'Pago completo'};
-const methods={mercadopago:'Mercado Pago · tarjetas y opciones disponibles',breb:'Bre-B · transferencia por llave'};
+const methods={mercadopago:'Mercado Pago · pagos con tarjeta',breb:'Bre-B · transferencia por llave'};
 const states={creado:'Preparando',pendiente:'Pendiente de confirmar',aprobado:'Confirmado',rechazado:'Rechazado',cancelado:'Cancelado',expirado:'Vencido',reembolsado:'Reembolsado',en_disputa:'En revisión'};
-const etapas={por_confirmar:'Por confirmar',por_imprimir:'Por imprimir',impreso:'Impreso',pintando:'Pintando',acabados:'Últimos detalles',embalaje:'En embalaje',esperando_pago:'Esperando pago',enviada:'Enviado',entregada:'Entregado',cancelada:'Cancelado'};
 async function request(accion,datos={},form){
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Necesitas el enlace privado del taller.');
  const r=await fetch(endpoint,{method:'POST',headers:form?{apikey:key}:{apikey:key,'Content-Type':'application/json'},body:form||JSON.stringify({accion,token,...datos}),cache:'no-store',referrerPolicy:'no-referrer'});
@@ -33,7 +34,10 @@ function App(){
   <h1>Mi pedido</h1><p className="pay-intro">Consulta el avance de tu creación y el estado de tus pagos.</p>
   {data?.esperando_registro?<p className="pay-warning">Recibimos tu solicitud. Cuando el taller la confirme, aquí podrás consultar el pedido. Guarda este enlace.</p>:data&&<>
    <div className="pay-ref">Referencia <strong>{data.referencia}</strong></div>
-   <p className="pay-small">Etapa: {etapas[data.estado]||data.estado}</p>
+   {data.estado!=='cancelada'&&<CodigoPedido token={token}/>}
+   {(Object.keys(options).length>0||a)&&<button className="pay-button" type="button" onClick={()=>document.getElementById('pagos')?.scrollIntoView({behavior:'smooth'})}>{Number(data.pagado_cop)>0?'Continuar al pago del saldo':'Continuar al pago'}</button>}
+   <SeguimientoPedido estado={data.estado} saldo={data.saldo_cop} token={token} revision={data}/>
+   <div id="pagos"></div>
    <div className="pay-amount"><span>Total del pedido</span><strong>{money(data.total_cop)}</strong></div>
    {data.productos?.length>0&&<details style={{margin:'10px 0'}}><summary>Resumen de creaciones</summary><ul>{data.productos.map((p,i)=><li key={i}>{p.cantidad} × {p.estilo||p.linea} · {p.medida_cm} cm · {money(p.total_linea_cop)}</li>)}</ul>{data.desglose&&<dl><div><dt>Productos</dt><dd>{money(data.desglose.subtotal_cop)}</dd></div><div><dt>Descuento</dt><dd>{money(data.desglose.descuento_cop)}</dd></div><div><dt>Envío</dt><dd>{money(data.desglose.costo_envio_cop)}</dd></div></dl>}</details>}
    <InformacionComercial info={data.info_comercial}/>
@@ -58,6 +62,6 @@ function App(){
   {error&&<p role="alert" className="pay-warning">{error}</p>}
   <button className="pay-secondary" disabled={busy} onClick={()=>run('estado')}>{busy?'Consultando…':'Actualizar pedido'}</button>
   {data?.intentos?.some(i=>i.medio==='mercadopago')&&<button className="pay-secondary" disabled={busy} onClick={()=>run('verificar')}>Consultar resultado en Mercado Pago</button>}
- </section><p className="pay-foot">Ajá Studio · Guarda este enlace privado, no lo compartas públicamente.</p></main>
+ </section><a className="cliente-retorno" href="/mi-pedido.html">Consultar un pedido con su código</a><p className="pay-foot">Ajá Studio · Este enlace es privado. No lo compartas públicamente.</p></main>
 }
 createRoot(document.getElementById('root')).render(<App/>);

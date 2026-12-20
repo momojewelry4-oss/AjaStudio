@@ -192,8 +192,6 @@ function App() {
   const [lineaAbierta, setLineaAbierta] = useState(null);
   const [estilos, setEstilos] = useState({personas:'Individual',mascotas:'Bonitos y Gorditos'});
   const [menu, setMenu] = useState(false);
-  const [pedido, setPedido] = useState('');
-  const [errorPedido, setErrorPedido] = useState('');
   function abrirCotizador(tipo, subcategoria='') {
     setTipoCotizador(tipo); setSubcategoriaCotizador(subcategoria); setCotizadorVisible(true);
     setSeleccionCotizador(n=>n+1); setMenu(false);
@@ -206,14 +204,6 @@ function App() {
   useEffect(()=>{
     if(seleccionCotizador) requestAnimationFrame(()=>document.getElementById('cotizador')?.scrollIntoView({behavior:'smooth',block:'start'}));
   },[seleccionCotizador]);
-  function consultar(e) {
-    e.preventDefault();
-    const id=pedido.trim().toUpperCase();
-    if(!/^AJA-[A-Z0-9]+$/.test(id)){setErrorPedido('Escribe un número de pedido que empiece por AJA-.');return;}
-    setErrorPedido('');
-    if(DEMO){setErrorPedido('Vista previa: no se abre WhatsApp ni se consulta un pedido real.');return;}
-    window.open('https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent('¡Hola, Ajá Studio! Quisiera consultar el estado de mi pedido '+id+'.'),'_blank','noopener,noreferrer');
-  }
   const linea = LINEAS.find(l=>l.id===lineaAbierta);
   if(SOLICITUD_WEB)return <TiendaSolicitudWeb/>;
   if(CHECKOUT_PRUEBA)return <TiendaPrueba/>;
@@ -240,7 +230,7 @@ function App() {
     <Galeria onCrear={abrirCotizador}/>
     <section className="aj-story" id="nosotros"><div className="aj-story-images"><img src={imagenUrl('estilo-gorditos.webp')} alt="Figura de gato pintada a mano" loading="lazy"/><img src={imagenUrl('llavero-ejemplo.webp')} alt="Llavero personalizado con letras y cordón" loading="lazy"/></div><div><span className="aj-kicker">Regala una historia</span><h2>Algo pequeño.<br/><em>Un significado gigante.</em></h2><p>Para celebrar un logro, recordar a quien quieres o sorprender a alguien especial. Personaliza tu figura con accesorios y un mensaje de regalo.</p><button type="button" className="aj-primary" onClick={()=>abrirCotizador('personas','Individual')}>Crear un regalo ↗</button></div></section>
     <section className="aj-section aj-process" id="como-pedir"><div className="aj-section-head"><div><span className="aj-kicker">Cómo funciona</span><h2>De tu idea <em>a tus manos.</em></h2></div></div><div className="aj-process-grid">{[['01','Personaliza','Elige la figura, sus detalles y el destino. Conoce el valor de tu pedido.'],['02','Confirma','Envía tu solicitud y fotografías. Confirmamos el encargo y eliges cómo pagar.'],['03','Creamos','Imprimimos en 3D, pintamos y terminamos tu figura a mano.'],['04','Recíbela','Cuando esté lista, pagas el saldo. Coordinamos el envío.']].map(([n,t,d])=><article key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></article>)}</div></section>
-    <section className="aj-tracking" id="seguimiento"><div><span className="aj-kicker">¿Ya hiciste tu pedido?</span><h2>Consulta el estado de tu mini.</h2><p>Abre el enlace privado que te enviamos para consultar y pagar. Si lo perdiste, solicita ayuda por WhatsApp con tu referencia.</p></div><form onSubmit={consultar} className="aj-tracking-form"><label htmlFor="aj-pedido">Número de pedido</label><div><input id="aj-pedido" value={pedido} onChange={e=>{setPedido(e.target.value);setErrorPedido('')}} placeholder="AJA-..." required maxLength={32}/><button className="aj-primary" type="submit">Consultar ↗</button></div>{errorPedido&&<p role="status">{errorPedido}</p>}</form></section>
+    <section className="aj-tracking" id="seguimiento"><div><span className="aj-kicker">¿Ya hiciste tu pedido?</span><h2>Tu creación, paso a paso.</h2><p>Consulta en qué etapa está, las fotografías que compartamos desde el taller y el saldo pendiente. Entra con tu código privado de pedido, sin crear una cuenta.</p></div><div className="aj-tracking-form"><a className="aj-primary" href="/mi-pedido.html">Consultar mi pedido ↗</a></div></section>
     <section className="aj-section aj-faq" id="faq"><div><span className="aj-kicker">Preguntas frecuentes</span><h2>Todo lo que quieres saber.</h2><p>¿Tienes otra pregunta? <a href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(MENSAJE_HABLEMOS)}`} target="_blank" rel="noopener noreferrer" onClick={e=>{if(DEMO)e.preventDefault()}}>Escríbenos.</a></p></div><div>{FAQ.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>
     <footer className="aj-footer"><div><a className="aj-logo" href="#inicio" aria-label="Ajá Studio, inicio">ajá<span>STUDIO</span></a><p>Pequeñas figuras, grandes historias.</p><InformacionComercial consultar/></div><div className="aj-footer-links"><a href="#productos">Colecciones</a><a href="#galeria">Galería</a><a href="#seguimiento">Consultar pedido</a><a href="#faq">Preguntas frecuentes</a></div><div className="aj-social"><a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" aria-label="Instagram de Ajá Studio"><IconoInstagram/></a><a href={TIKTOK} target="_blank" rel="noopener noreferrer" aria-label="TikTok de Ajá Studio"><IconoTikTok/></a><span>© {new Date().getFullYear()} Ajá Studio</span></div></footer>
     {!DEMO&&<a className="aj-whatsapp" href={`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(MENSAJE_HABLEMOS)}`} target="_blank" rel="noopener noreferrer" aria-label="Hablar por WhatsApp"><IconoWhatsApp/> <span>Hablemos</span></a>}

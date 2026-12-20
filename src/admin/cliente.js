@@ -21,12 +21,13 @@ export async function cargarDatos(){
  const permiso=await supabase.rpc('aja_es_admin');
  if(permiso.error || permiso.data!==true)throw Error('Tu cuenta no tiene autorización para el taller.');
  // Prioriza pedidos en producción; los cancelados/entregados no desplazan encargos activos antiguos.
- const columnas='id,referencia,cliente_id,estado,plan_pago,por_cotizar,total_cop,subtotal_cop,descuento_cop,responsable,motivo_cancelacion,cancelado_en,actualizado_en,fecha_deseada,primera_fecha_posible,saldo_habilitado,creado_en,zona_envio,costo_envio_cop,cliente_snapshot,direccion_entrega,origen,notas_taller';
- const [activos,cerrados]=await Promise.all([
-  consultar('pedidos activos',supabase.from('aja_pedidos').select(columnas).not('estado','in','(entregada,cancelada)').order('creado_en',{ascending:false}).limit(500)),
-  consultar('pedidos históricos',supabase.from('aja_pedidos').select(columnas).in('estado',['entregada','cancelada']).order('creado_en',{ascending:false}).limit(80))
+ const columnas='id,referencia,cliente_id,estado,plan_pago,por_cotizar,total_cop,subtotal_cop,descuento_cop,responsable,motivo_cancelacion,cancelado_en,actualizado_en,fecha_deseada,primera_fecha_posible,saldo_habilitado,creado_en,zona_envio,costo_envio_cop,cliente_snapshot,direccion_entrega,origen,notas_taller,archivado_en';
+ const [activos,cerrados,archivados]=await Promise.all([
+  consultar('pedidos activos',supabase.from('aja_pedidos').select(columnas).is('archivado_en',null).not('estado','in','(entregada,cancelada)').order('creado_en',{ascending:false}).limit(500)),
+  consultar('pedidos históricos',supabase.from('aja_pedidos').select(columnas).is('archivado_en',null).in('estado',['entregada','cancelada']).order('creado_en',{ascending:false}).limit(80)),
+  consultar('pedidos archivados',supabase.from('aja_pedidos').select(columnas).not('archivado_en','is',null).order('archivado_en',{ascending:false}).limit(100))
  ]);
- const pedidos=[...new Map([...activos,...cerrados].map(p=>[p.id,p])).values()].sort((a,b)=>String(b.creado_en).localeCompare(String(a.creado_en)));
+ const pedidos=[...new Map([...activos,...cerrados,...archivados].map(p=>[p.id,p])).values()].sort((a,b)=>String(b.creado_en).localeCompare(String(a.creado_en)));
  const ids=pedidos.map(p=>p.id);
  async function porPedidos(tabla,cols){
    const arr=[];
@@ -38,7 +39,7 @@ export async function cargarDatos(){
    porPedidos('aja_pagos','id,pedido_id,finalidad,proveedor,monto_cop,estado,monto_confirmado_cop,monto_reembolsado_cop,verificado_en,creado_en,medio_manual,referencia_proveedor'),
    porPedidos('aja_saldos','*'),
    porPedidos('aja_productos','*'),
-   porPedidos('aja_media','id,pedido_id,categoria,producto_id,etapa,creado_en'),
+   porPedidos('aja_media','id,pedido_id,categoria,producto_id,etapa,creado_en,visible_cliente'),
    consultar('bloqueos',supabase.from('aja_bloqueos').select('*').order('desde').limit(300)),
    consultar('tarifas',supabase.from('aja_configuraciones').select('*').eq('clave','tarifas').order('vigente_desde',{ascending:false}).limit(20)),
    consultar('zonas',supabase.from('aja_zonas_envio').select('*').order('zona'))
