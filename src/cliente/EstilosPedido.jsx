@@ -7,24 +7,34 @@ const estilos=[
  {id:'lulo',nombre:'Lulo',pos:'50%'},
  {id:'cocoa',nombre:'Cocoa',pos:'100%'},
 ];
-const nombreEstilo=id=>estilos.find(e=>e.id===id)?.nombre||'';
 const titulo=p=>p.linea==='personalizada'?'Creación personalizada':p.tipo||'Figura individual';
 
 function Referencia({producto,editable,guardar,ocupado}){
- const [elegido,setElegido]=useState(producto.estilo_artistico||'');
+ const confirmado=estilos.find(e=>e.id===producto.estilo_artistico);
+ const [elegido,setElegido]=useState('');
  useEffect(()=>setElegido(producto.estilo_artistico||''),[producto.estilo_artistico]);
- return <fieldset className="aja-estilos-ref" disabled={!editable||ocupado}>
+ const puedeElegir=editable&&!confirmado;
+ return <fieldset className="aja-estilos-ref" disabled={!puedeElegir||ocupado}>
   <legend>{titulo(producto)}{producto.medida_cm!=null?' · '+Number(producto.medida_cm)+' cm':''}{producto.cantidad>1?' × '+producto.cantidad:''}</legend>
   <p className="aja-estilos-sub">Referencia {producto.posicion}{producto.descripcion?' · '+producto.descripcion:''}</p>
-  <div className="aja-estilos-grid">
-   {estilos.map(e=><label key={e.id} className={'aja-estilos-opcion'+(elegido===e.id?' elegida':'')}>
-    <input type="radio" name={'estilo-'+producto.id} value={e.id} checked={elegido===e.id} onChange={()=>setElegido(e.id)}/>
-    <span className="aja-estilos-foto" aria-hidden="true" style={{backgroundPosition:e.pos+' 50%'}}/>
-    <span>{e.nombre}</span>
-   </label>)}
-  </div>
-  {producto.estilo_artistico&&<p className="aja-estilos-guardado">✓ Estilo guardado: {nombreEstilo(producto.estilo_artistico)}</p>}
-  {editable&&<button type="button" className="pay-button aja-estilos-save" disabled={ocupado||!elegido||elegido===producto.estilo_artistico} onClick={()=>guardar(producto.id,elegido)}>{ocupado?'Guardando…':'Guardar estilo'}</button>}
+  {confirmado?<div className="aja-estilos-confirmado" role="status">
+    <span className="aja-estilos-foto" aria-hidden="true" style={{backgroundPosition:confirmado.pos+' 50%'}}/>
+    <div>
+     <p className="aja-estilos-guardado">✓ Estilo confirmado: {confirmado.nombre}</p>
+     <p className="aja-estilos-fijo">Tu elección es definitiva y no se puede cambiar.</p>
+    </div>
+   </div>:<>
+   <div className="aja-estilos-grid">
+    {estilos.map(e=><label key={e.id} className={'aja-estilos-opcion'+(elegido===e.id?' elegida':'')}>
+     <input type="radio" name={'estilo-'+producto.id} value={e.id} checked={elegido===e.id} onChange={()=>setElegido(e.id)}/>
+     <span className="aja-estilos-foto" aria-hidden="true" style={{backgroundPosition:e.pos+' 50%'}}/>
+     <span>{e.nombre}</span>
+    </label>)}
+   </div>
+   {puedeElegir?<><p className="aja-estilos-aviso">Importante: una vez que confirmes tu estilo, no podrás cambiarlo.</p>
+    <button type="button" className="pay-button aja-estilos-save" disabled={ocupado||!elegido} onClick={()=>guardar(producto.id,elegido)}>{ocupado?'Confirmando…':'Confirmar estilo definitivo'}</button>
+   </>:<p className="aja-estilos-fijo">La selección de esta referencia está cerrada.</p>}
+  </>}
  </fieldset>;
 }
 
@@ -42,18 +52,22 @@ export default function EstilosPedido({token,revision}){
   if(lock.current)return;
   lock.current=true;setOcupado(true);setError('');
   ++version.current;
-  try{setInfo(await seguimiento('elegir_estilo',{token,producto_id:id,estilo}))}
-  catch(e){
+  try{
+   const r=await seguimiento('elegir_estilo',{token,producto_id:id,estilo});
+   setInfo(r);
+   if(r.conflicto_estilo)setError('Esta referencia ya tiene un estilo confirmado. Tu elección original se conserva y no se puede cambiar.');
+  }catch(e){
    setError(e.message);
    try{setInfo(await seguimiento('estilos',{token}))}catch{/* Conserva el estado y avisa del error. */}
   }finally{lock.current=false;setOcupado(false)}
  }
  if(!info&&!error)return null;
  if(info?.estado==='no_aplica')return null;
+ const porElegir=info?.estado==='disponible'&&info.editable&&info.productos.some(p=>!estilos.some(e=>e.id===p.estilo_artistico));
  return <section className="pay-card pay-followup aja-estilos">
-  <h2 className="pay-section-title">Elige el estilo de tu creación</h2>
+  <h2 className="pay-section-title">{info?.estado==='disponible'&&!porElegir?'Estilo de tu creación':'Elige el estilo de tu creación'}</h2>
   {info?.estado==='pendiente_pago'?<p className="pay-small">Cuando confirmemos tu primer pago, podrás escoger entre Cumbia, Lulo y Cocoa.</p>:info?.estado==='disponible'&&<>
-   <p className="pay-small">{info.editable?'¿Cómo quieres que se vea tu mini? Elige tu estilo favorito para cada referencia. Puedes cambiarlo hasta que se imprima.':'La selección está cerrada porque tu pedido avanzó en el taller. Si necesitas hacer un cambio, escríbenos.'}</p>
+   {porElegir&&<p className="pay-small">¿Cómo quieres que se vea tu mini? Elige tu estilo favorito para cada referencia.</p>}
    {info.productos.map(p=><Referencia key={p.id} producto={p} editable={info.editable} guardar={guardar} ocupado={ocupado}/>)}
    <p className="aja-estilos-nota">Imágenes de referencia. Tu figura conservará tus rasgos y detalles personalizados.</p>
   </>}
