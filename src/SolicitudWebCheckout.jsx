@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {solicitudWeb} from './solicitudWebApi.js';
 import {comprimirWebp} from './comprimirWebp.js';
+import {CamposDireccionAdicionales,extrasEnvioVacios,unirDireccion} from './DatosEnvio';
 import DocumentoEnvio,{documentoVacio,documentoValido,normalizarDocumento} from './DocumentoEnvio';
 import InformacionComercial from './InformacionComercial';
 import {dinero} from './promo.js';
@@ -39,6 +40,7 @@ export function ContinuarFotos({estado,onDone}){
 export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porCotizar=false,fechaTentativa=false,onBack,onCompleted}){
  const [quote,setQuote]=useState(null),[plan,setPlan]=useState('anticipo'),[busy,setBusy]=useState(true),[error,setError]=useState(''),[progreso,setProgreso]=useState(''),[started,setStarted]=useState(false),[done,setDone]=useState(null);
  const [contact,setContact]=useState({nombre:'',celular:'',email:'',direccion:'',barrio:'',consentimiento:false});
+ const [extras,setExtras]=useState({...extrasEnvioVacios});
  const [documento,setDocumento]=useState({...documentoVacio});
  const locked=useRef(false);
  const opciones=carrito.map(p=>({tipo:p.tipo,subcategoria:p.subcategoria,medida_cm:p.medidaCm,cantidad:p.cantidad,mascota:p.conMascota,accesorios:p.llaveros.length,figura_llavero:p.figuraLlavero,base:p.base,sellado:p.sellado}));
@@ -50,6 +52,9 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
  async function enviar(e){
   e.preventDefault();if(locked.current||!quote||!contact.consentimiento||!valid)return;
   if(!documentoValido(documento)){setError('Completa el documento y el nombre de quien recibe.');return}
+  const direccionCompleta=unirDireccion(contact.direccion,extras);
+  if(direccionCompleta.length>450){setError('La dirección y sus indicaciones son demasiado largas. Acórtalas un poco (máximo 450 caracteres en total).');return}
+  if(extras.celularDestinatario.trim()&&!/^[+]?[0-9 ()-]{7,25}$/.test(extras.celularDestinatario.trim())){setError('Revisa el teléfono del destinatario.');return}
   locked.current=true;setBusy(true);setError('');
   try{
    if(!started){
@@ -57,7 +62,7 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
     // Comprobar todos los archivos antes de enviar información personal.
     for(const p of carrito)for(const f of p.fotos)await comprimirWebp(f);
     const detalles=carrito.map(p=>({descripcion:p.descripcion||'',herraje:p.herrajeFigura||'',forma:p.formaFigura||'',regalo:p.esRegalo,para:p.regaloPara||'',mensaje:p.regaloMensaje||'',fotos:p.fotos.length,accesorios:p.llaveros.map(a=>({nombre:a.nombre,cordon:a.cordon,cinta:a.cinta,letras:a.letras,herraje:a.herraje,forma:a.forma||''}))}));
-    const d=await solicitudWeb('iniciar',{...JSON.parse(params),esperada:quote,plan,datos:{...contact,documento_envio:normalizarDocumento(documento),fecha:fecha||'',detalles,pago_directo:directo}});
+    const d=await solicitudWeb('iniciar',{...JSON.parse(params),esperada:quote,plan,datos:{...contact,direccion:direccionCompleta,documento_envio:normalizarDocumento(documento),fecha:fecha||'',detalles,pago_directo:directo}});
     if(!d.iniciada){setQuote(d.cotizacion);setError('Cambió el precio vigente. Revisa el nuevo total y confirma de nuevo.');return}
     setStarted(true);
    }
@@ -79,9 +84,25 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
  <InformacionComercial consultar/>
  <form onSubmit={enviar} className="envio-form">
   <fieldset disabled={busy||started} style={{display:'grid',gap:10,border:'1px solid #ddd0c8',borderRadius:10,padding:12}}>
-   <legend>Datos de contacto y envío</legend>
-   {[['nombre','Nombre y apellido','text',180,true],['celular','Celular / WhatsApp','tel',25,true],['email','Correo electrónico (opcional)','email',254,false],['direccion','Dirección completa','text',450,true],['barrio','Barrio o vereda (opcional)','text',150,false]].map(([k,l,t,m,r])=><label key={k}><span>{l}</span><input type={t} value={contact[k]} maxLength={m} required={r} onChange={e=>setContact(v=>({...v,[k]:e.target.value}))}/></label>)}
-   <div className="envio-documento"><strong>Identificación para el envío</strong><p>La transportadora solicita los datos de quien recibe. No necesitamos una foto del documento.</p><DocumentoEnvio value={documento} onChange={setDocumento} required nombreSugerido={contact.nombre}/>{contact.nombre.trim()&&<button type="button" className="llavero-agregar" onClick={()=>setDocumento(d=>({...d,nombre:contact.nombre}))}>Recibo yo · usar mi nombre</button>}</div>
+   <legend>Datos del pedido</legend>
+   <div className="envio-documento">
+    <strong>Contacto de quien compra</strong>
+    {[['nombre','Nombre y apellido','text',180,true],['celular','Celular / WhatsApp','tel',25,true],['email','Correo electrónico (opcional)','email',254,false]].map(([k,l,t,m,r])=><label key={k}><span>{l}</span><input type={t} value={contact[k]} maxLength={m} required={r} onChange={e=>setContact(v=>({...v,[k]:e.target.value}))}/></label>)}
+   </div>
+   <div className="envio-documento">
+    <strong>Datos de envío · destinatario</strong>
+    <p>La transportadora necesita los datos de quien recibe. No solicitamos fotos del documento.</p>
+    <DocumentoEnvio value={documento} onChange={setDocumento} required nombreSugerido={contact.nombre}/>
+    {contact.nombre.trim()&&<button type="button" className="llavero-agregar" onClick={()=>setDocumento(d=>({...d,nombre:contact.nombre}))}>Recibo yo · usar mi nombre</button>}
+    <label><span>Celular de contacto para la entrega</span><input type="tel" value={contact.celular} readOnly aria-label="Celular de contacto para la entrega"/></label>
+    <div className="envio-destino-resumen">
+     <label><span>Departamento</span><input value={quote?.departamento||envio.departamento||''} readOnly/></label>
+     <label><span>Ciudad o municipio</span><input value={quote?.municipio||envio.ciudad||''} readOnly/></label>
+     <small>{envio.areaEntrega==='rural'?'Entrega rural / vereda':'Entrega urbana'}. Para cambiar el destino, vuelve al carrito.</small>
+    </div>
+    {[['direccion','Dirección completa',450,true],['barrio','Barrio o vereda',150,envio.areaEntrega==='rural']].map(([k,l,m,r])=><label key={k}><span>{l}{r?' *':' (opcional)'}</span><input type="text" value={contact[k]} minLength={k==='direccion'?5:undefined} maxLength={m} required={r} onChange={e=>setContact(v=>({...v,[k]:e.target.value}))}/></label>)}
+    <CamposDireccionAdicionales value={extras} onChange={setExtras}/>
+   </div>
    <label><span>¿Cuánto deseas pagar?</span><select value={plan} onChange={e=>setPlan(e.target.value)}><option value="anticipo">Anticipo del 50 %</option><option value="completo">Pago completo</option></select></label>
    <label style={{display:'flex',gap:10,alignItems:'flex-start'}}><input type="checkbox" checked={contact.consentimiento} required onChange={e=>setContact(v=>({...v,consentimiento:e.target.checked}))}/><small>Autorizo a Ajá Studio a usar estos datos y las fotos que adjunto para gestionar mi encargo, contactarme y coordinar el envío, incluyendo el documento de quien recibe, que solo se conserva en el registro privado del pedido y se utiliza para la transportadora. Las fotos se guardan de forma privada en Cloudinary; el taller conserva los datos del pedido en Supabase y su historial comercial en Google Sheets, sin el documento de identificación. Puedes solicitar acceso, corrección o supresión a Ajá Studio por <a href="https://wa.me/573202651103" target="_blank" rel="noopener noreferrer">WhatsApp</a>, según las obligaciones aplicables. Declaro tener autorización para compartir fotos de otras personas. La producción comienza con el pago confirmado. La fecha de preparación es estimada desde ese momento; el transporte depende de la cobertura. No se realizará ningún cobro hasta que elijas y confirmes el medio de pago.</small></label>
   </fieldset>

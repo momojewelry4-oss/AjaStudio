@@ -32,3 +32,17 @@
 .t-mp-test-panel{display:grid;gap:10px}.t-mp-test-panel h3,.t-mp-test-panel p{margin:0}.t-mp-test-summary{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:12px;background:#faf7ef}.t-mp-summary-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.t-mp-summary-head span{font-size:11px;color:var(--muted)}.t-mp-summary-totals{display:grid;grid-template-columns:1fr 1fr;gap:8px}.t-mp-summary-totals>div{display:grid;gap:5px;background:#e5eadc;border-radius:8px;padding:10px}.t-mp-summary-totals>div:last-child{background:#f1e5d8}.t-mp-summary-totals span{font-size:11px}.t-mp-summary-totals b{font-size:17px}.t-mp-test-row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding-top:10px;font-size:13px}.t-mp-test-row>div{min-width:0;display:grid;gap:4px}.t-mp-test-row small,.t-mp-test-row details{font-size:11px;color:var(--muted)}.t-mp-test-row code{overflow-wrap:anywhere}.t-mp-status{font-size:11px;font-weight:700;background:#f4e6ca;color:#795520;padding:4px 7px;border-radius:6px;flex-shrink:0}.t-mp-status.ok{background:#dce8d4;color:#3d603f}
 
 .t-breb-proof{margin:12px 0;padding:12px;border:1px solid #e5d9d0;border-radius:12px;display:grid;gap:10px}.t-breb-image{display:block;max-height:340px;width:100%;object-fit:contain;border-radius:8px;background:#f8f4ef}.t-breb-proof .t-form{margin-top:4px}.t-breb-proof .t-check{display:flex;align-items:flex-start;gap:8px;font-size:13px}.t-breb-proof input[type=checkbox]{width:auto;margin-top:4px}
+
+/* Ficha del despacho: los datos de identificación se consultan por separado. */
+.t-envio-datos{margin:14px 0}
+.t-envio-datos h3{margin:0 0 4px}
+.t-envio-datos>p{margin:0 0 14px}
+.t-envio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.t-envio-grid>div{display:grid;gap:4px;border:1px solid var(--line);background:#fffdf7;border-radius:10px;padding:10px;overflow-wrap:anywhere;min-width:0}
+.t-envio-grid span{font-size:11px;color:var(--muted)}
+.t-envio-grid strong{font-size:13px;white-space:pre-wrap;color:#543637}
+.t-envio-grid .t-envio-falta{font-weight:400;color:#887c74}
+.t-envio-privado{display:grid;gap:10px;border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.t-envio-privado label{display:grid;gap:5px;font-size:12px;font-weight:600}
+.t-envio-privado p{margin:0}
+@media(max-width:450px){.t-envio-grid{grid-template-columns:1fr}}
