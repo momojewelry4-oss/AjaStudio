@@ -2104,7 +2104,7 @@ function Cotizador({
                 onElegir={setFechaEntrega}
               />
 
-              {MODO_PRIVADO&&<p className="flujo-nota">Calendario orientativo: la fecha está sujeta a confirmación del taller.</p>}
+              {MODO_PRIVADO&&<p className="flujo-nota">Fecha estimada de preparación desde el pago confirmado; los tiempos del transportista pueden variar.</p>}
               {/* CASILLA OBLIGATORIA: conciencia de la fecha de entrega */}
               <label className="incluye-base">
                 <input
@@ -2119,7 +2119,7 @@ function Cotizador({
                 <div>
                   <strong>Estoy consciente de la fecha de entrega *</strong>
                   <p>
-                    {SOLICITUD_WEB ? 'Entiendo que la fecha es orientativa y debe confirmarla el taller.' : esTentativa && fechaSegura
+                    {!MODO_DEMO&&!CHECKOUT_PRUEBA ? 'Entiendo que la fecha es una estimación desde la confirmación del pago; las fechas urgentes o especiales requieren revisión.' : esTentativa && fechaSegura
                       ? `Entiendo que mi fecha es tentativa y que la fecha segura de entrega es el ${textoFecha(fechaSegura)}.`
                       : fechaFinal
                         ? `Entiendo que mi pedido estará listo para el ${textoFecha(deClave(fechaFinal))}.`
@@ -2355,13 +2355,13 @@ function Cotizador({
                   </button>
 
                   <p className="flujo-nota">
-                    {SOLICITUD_WEB?'Confirma tu destino y envía la solicitud al taller sin cobrar todavía.':CHECKOUT_PRUEBA?'Confirma el destino y verifica el precio antes de simular un pago.':'Confirma el destino y envía tu solicitud al taller. Todavía no se realizará ningún cobro.'}
+                    {SOLICITUD_WEB?'Confirma tu destino y continúa al pago. Los encargos especiales se revisan antes de cobrar.':CHECKOUT_PRUEBA?'Confirma el destino y verifica el precio antes de simular un pago.':'Confirma el destino y continúa al pago con tarjeta o Bre-B. No se te cobrará hasta que confirmes el importe.'}
                   </p>
                 </>
               )}
 
-              {paso==='solicitud_publica' && <SolicitudPublica carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} fecha={fechaFinal} onBack={()=>setPaso('carrito')} onCompleted={()=>{setGuardarLocal(false);borrarCarrito().catch(()=>{})}}/>}
-              {SOLICITUD_WEB && paso==='solicitud_web' && <SolicitudWebCheckout carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} fecha={fechaFinal} onBack={()=>setPaso('carrito')}/>}
+              {paso==='solicitud_publica' && <SolicitudPublica carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} fecha={fechaFinal||claveSegura} porCotizar={carritoTieneCotizacion} fechaTentativa={esTentativa} resumenWhatsApp={['¡Hola, Ajá Studio! Quiero confirmar este pedido y recibir mi enlace de pago.', construirDetalle(), `Destino: ${envio.ciudad}, ${envio.departamento} · ${envio.areaEntrega==='rural'?'Vereda / rural':'Casco urbano'}`, `Fecha deseada: ${fechaFinal||'Por confirmar'}`, `Total estimado: ${totalFinal==null?'Por confirmar':dinero(totalFinal)}${carritoTieneCotizacion?' (figuras pendientes de cotizar)':''}`, '¿Me pueden confirmar los detalles y enviar el enlace para pagar mi anticipo o el total?'].join('\n\n')} onBack={()=>setPaso('carrito')} onCompleted={()=>{setGuardarLocal(false);borrarCarrito().catch(()=>{})}}/>}
+              {SOLICITUD_WEB && paso==='solicitud_web' && <SolicitudWebCheckout carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} fecha={fechaFinal||claveSegura} porCotizar={carritoTieneCotizacion} fechaTentativa={esTentativa} onBack={()=>setPaso('carrito')}/>}
               {CHECKOUT_PRUEBA && paso==='checkout_prueba' && <CheckoutPrueba carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} onBack={()=>setPaso('carrito')}/>}
 
               {/* PASO 1: PAGO */}
