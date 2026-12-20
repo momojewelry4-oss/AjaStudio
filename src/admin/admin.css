@@ -46,3 +46,5 @@
 .t-envio-privado label{display:grid;gap:5px;font-size:12px;font-weight:600}
 .t-envio-privado p{margin:0}
 @media(max-width:450px){.t-envio-grid{grid-template-columns:1fr}}
+
+.t-producto .t-estilo-art{background:#f1e5df;color:#733c43;padding:9px 12px;border-radius:9px;font-size:13px}

@@ -1,0 +1,15 @@
+.aja-estilos .pay-small{margin:0 0 15px}
+.aja-estilos-ref{padding:14px 0 0;margin:18px 0 0;border:0;border-top:1px solid #e5d9d0;min-width:0}
+.aja-estilos-ref legend{font-size:14px;font-weight:700;padding:0 9px 0 0;color:#733c43}
+.aja-estilos-sub{font-size:12px;line-height:1.4;color:#806a65;margin:0 0 12px;overflow-wrap:anywhere}
+.aja-estilos-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.aja-estilos-opcion{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:5px 5px 9px;border:1px solid #e5d9d0;border-radius:13px;background:white;color:#733c43;cursor:pointer;font-size:13px;font-weight:650;overflow:hidden;min-width:0}
+.aja-estilos-opcion.elegida{border-color:#733c43;box-shadow:0 0 0 1px #733c43;background:#f5eae4}
+.aja-estilos-opcion:focus-within{outline:2px solid #733c43;outline-offset:2px}
+.aja-estilos-opcion input{position:absolute;z-index:1;top:8px;right:6px;margin:0;width:15px;height:15px;accent-color:#733c43}
+.aja-estilos-foto{width:100%;aspect-ratio:637/720;background-image:url('/images/estilos-cumbia-lulo-cocoa.webp');background-size:300% 100%;background-repeat:no-repeat;border-radius:7px;background-color:white}
+.aja-estilos-ref:disabled .aja-estilos-opcion{cursor:default}
+.aja-estilos-save{margin-top:13px}
+.aja-estilos-guardado{font-size:13px;color:#3f653d;font-weight:650;margin:12px 0 0}
+.aja-estilos-nota{font-size:12px;color:#806a65;line-height:1.5;margin:16px 0 0}
+@media(max-width:350px){.aja-estilos-grid{gap:5px}.aja-estilos-opcion{padding:3px 3px 8px;font-size:12px}}

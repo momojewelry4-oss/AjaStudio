@@ -90,6 +90,16 @@ Deno.serve(async req=>{
    await checked(await db.from('aja_avisos_taller').update({enviado_en:new Date().toISOString()}).in('id',b.ids).is('enviado_en',null));
    return out({ok:true});
   }
+  // La elección usa el acceso privado del pedido y el pago confirmado en la base.
+  if(['estilos','elegir_estilo'].includes(b.accion)){
+   if(!tokenValido(b.token))return out({error:'Abre un enlace válido de tu pedido'},401);
+   const save=b.accion==='elegir_estilo';
+   if(save&&(!idValido(b.producto_id)||!['cumbia','lulo','cocoa'].includes(b.estilo)))return out({error:'Selecciona un estilo válido.'},400);
+   const result=await checked(await db.rpc('aja_estilos_pedido',{p_acceso_hash:await hash(b.token),p_producto:save?b.producto_id:null,p_estilo:save?b.estilo:null}));
+   if(result.estado==='sin_acceso')return out({error:'Abre un enlace válido de tu pedido'},401);
+   if(save&&result.estado!=='disponible')return out({error:result.estado==='bloqueado'?'La fabricación ya avanzó. Comunícate con el taller.':result.estado==='pendiente_pago'?'Primero debemos confirmar el pago inicial.':'No se pudo elegir el estilo para esta referencia.'},409);
+   return out(result);
+  }
   if(b.accion!=='fotos'||typeof b.token!=='string'||!/^[a-f0-9]{64}$/.test(b.token))return out({error:'Acceso inválido'},401);
   const {data:a,error:ae}=await db.from('aja_accesos_pedido').select('pedido_id').eq('token_hash',await hash(b.token)).is('revocado_en',null).gt('expira_en',new Date().toISOString()).maybeSingle();
   if(ae)throw ae;if(!a)return out({error:'Abre un enlace válido de tu pedido'},401);

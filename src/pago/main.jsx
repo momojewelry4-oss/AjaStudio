@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PROYECTO_URL,CLAVE_PUBLICABLE} from '../admin/config';
 import CodigoPedido from '../cliente/CodigoPedido';
+import EstilosPedido from '../cliente/EstilosPedido';
 import SeguimientoPedido from '../cliente/SeguimientoPedido';
 import InformacionComercial from '../InformacionComercial';
 import {comprimirWebp} from '../comprimirWebp';
@@ -60,7 +61,7 @@ function App(){
   <button className="pay-secondary" disabled={busy} onClick={()=>run('estado')}>{busy?'Consultando…':'Actualizar pedido'}</button>
   {data?.intentos?.some(i=>i.medio==='mercadopago')&&<button className="pay-secondary" disabled={busy} onClick={()=>run('verificar')}>Consultar resultado en Mercado Pago</button>}
  </section>
- {data&&!data.esperando_registro&&<>{data.estado!=='cancelada'&&<section className="pay-card pay-followup"><CodigoPedido token={token}/></section>}<section className="pay-card pay-followup"><SeguimientoPedido estado={data.estado} saldo={data.saldo_cop} token={token} revision={data}/></section></>}
+ {data&&!data.esperando_registro&&<><EstilosPedido token={token} revision={data}/>{data.estado!=='cancelada'&&<section className="pay-card pay-followup"><CodigoPedido token={token}/></section>}<section className="pay-card pay-followup"><SeguimientoPedido estado={data.estado} saldo={data.saldo_cop} token={token} revision={data}/></section></>}
  <a className="cliente-retorno" href="/mi-pedido.html">Consultar un pedido con su código</a><p className="pay-foot">Ajá Studio · Este enlace es privado. No lo compartas públicamente.</p></main>
 }
 createRoot(document.getElementById('root')).render(<App/>);
