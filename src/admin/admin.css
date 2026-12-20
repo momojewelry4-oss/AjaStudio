@@ -48,3 +48,5 @@
 @media(max-width:450px){.t-envio-grid{grid-template-columns:1fr}}
 
 .t-producto .t-estilo-art{background:#f1e5df;color:#733c43;padding:9px 12px;border-radius:9px;font-size:13px}
+
+.t-limpieza{margin-top:14px}.t-limpieza-acciones{display:grid;gap:8px}.t-limpieza-acciones button{width:100%}.t-limpieza-confirmar{margin-top:12px;padding:12px;background:#f7f1e9;border-radius:11px;font-size:13px;line-height:1.5}.t-limpieza-confirmar .t-limpieza-check{display:flex;align-items:flex-start;gap:9px;font-weight:500}.t-limpieza-check input[type=checkbox]{width:17px;height:17px;flex:none;margin:3px 0 0;accent-color:#733c43}.t-limpieza-check span{flex:1;min-width:0}.t-limpieza-confirmar button{width:100%}
