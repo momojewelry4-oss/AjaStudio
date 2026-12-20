@@ -10,7 +10,7 @@ import {
 } from './fechas';
 
 const NOMBRES_DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const MESES_ADELANTE = 8;
+const FIN_CALENDARIO = new Date(2027, 11, 1);
 
 // Próximo día hábil (el mismo día si ya es hábil)
 function proximoDiaHabil(fecha, bloqueados) {
@@ -30,19 +30,14 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
   );
 
   const mesActual = new Date(hoyFecha.getFullYear(), hoyFecha.getMonth(), 1);
-  const mesLimite = new Date(
-    hoyFecha.getFullYear(),
-    hoyFecha.getMonth() + MESES_ADELANTE,
-    1
-  );
+  const mesLimite = mesActual>FIN_CALENDARIO?mesActual:FIN_CALENDARIO;
+  const meses = [];
+  for(let m=mesActual;m<=mesLimite;m=new Date(m.getFullYear(),m.getMonth()+1,1)) meses.push(m);
 
   const puedeIrAtras = mes > mesActual;
   const puedeIrAdelante = mes < mesLimite;
 
-  const nombreMes = mes.toLocaleDateString('es-CO', {
-    month: 'long',
-    year: 'numeric',
-  });
+
 
   // Celdas del mes (la semana empieza en lunes)
   const primerDia = new Date(mes.getFullYear(), mes.getMonth(), 1);
@@ -102,7 +97,7 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
       <span className="eyebrow">¿PARA CUÁNDO LO NECESITAS?</span>
 
       <p className="cal-primera">
-        Primera fecha segura de entrega:
+        Primera fecha estimada de preparación:
         <strong> {textoFecha(primera)}</strong>
       </p>
 
@@ -116,7 +111,9 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
           ‹
         </button>
 
-        <strong>{nombreMes}</strong>
+        <select aria-label="Mes y año" value={aClave(mes)} onChange={e=>setMes(deClave(e.target.value))}>
+          {meses.map(m=><option key={aClave(m)} value={aClave(m)}>{m.toLocaleDateString('es-CO',{month:'long',year:'numeric'})}</option>)}
+        </select>
 
         <button
           type="button"
@@ -158,7 +155,7 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
 
           let ayuda = textoFecha(fecha);
           if (bloqueado) ayuda += ' · agenda llena';
-          else if (clave === clavePrimera) ayuda += ' · primera fecha segura';
+          else if (clave === clavePrimera) ayuda += ' · primera fecha estimada';
           else if (noHabil && !esPasado) ayuda += ' · día no hábil (quedaría tentativa)';
           else if (antesDePrimera) ayuda += ' · fecha tentativa (sin garantía)';
 
@@ -180,7 +177,7 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
       </div>
 
       <div className="cal-leyenda">
-        <span><i className="l-primera" /> Primera fecha segura</span>
+        <span><i className="l-primera" /> Primera fecha estimada</span>
         <span><i className="l-elegido" /> Tu fecha</span>
         <span><i className="l-tentativo" /> Tentativa</span>
         <span><i className="l-bloqueado" /> Agenda llena</span>
@@ -204,13 +201,13 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
                 por acercarnos, pero no podemos asegurarla.
               </>
             )}{' '}
-            Lo que sí te aseguramos es que tu pedido llegará, a más tardar, el{' '}
-            <strong>{textoFecha(fechaSegura)}</strong>, que es el próximo día
-            hábil disponible. Paga el anticipo hoy para darnos más opciones.
+            La fecha estimada de preparación es el{' '}
+            <strong>{textoFecha(fechaSegura)}</strong>, desde el pago confirmado.
+            El transporte requiere tiempo adicional.
           </p>
           <div className="cal-acciones">
             <button type="button" onClick={usarFechaSegura}>
-              Usar la fecha segura
+              Usar fecha estimada
             </button>
             <button type="button" className="secundario" onClick={quitarFecha}>
               Quitar fecha
@@ -222,8 +219,8 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
       {elegidaSegura && (
         <div className="cal-aviso bien" role="status">
           <p>
-            ¡Llegamos a tiempo! Tu pedido estará listo para el{' '}
-            <strong>{textoFecha(elegidaFecha)}</strong>.
+            Fecha deseada: 
+            <strong>{textoFecha(elegidaFecha)}</strong>. La entrega depende del pago confirmado y el transporte.
           </p>
           <button type="button" onClick={quitarFecha}>
             Quitar fecha
@@ -235,7 +232,7 @@ function CalendarioEntrega({ dias, bloqueados, elegida, onElegir }) {
         <p className="cal-ayuda">
           Si es para un regalo o un cumpleaños, toca el día en que lo
           necesitas. Es opcional. Si lo necesitas antes de la primera fecha
-          segura, o en sábado, domingo o festivo, también puedes elegir ese
+          estimada, o en sábado, domingo o festivo, también puedes elegir ese
           día: lo tendremos en cuenta aunque no podamos asegurarlo.
         </p>
       )}

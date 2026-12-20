@@ -282,17 +282,17 @@ function Mostrario({ opciones, valor, onElegir, nombre }) {
 
 // TIEMPOS DE ENTREGA (días hábiles desde el anticipo)
 function tiempoEntrega(tipo, subcategoria) {
-  if (tipo === 'personalizada') return '9 a 11 días hábiles';
-  if (tipo === 'mascotas' && subcategoria !== 'Realistas') return '5 días hábiles';
-  return '7 días hábiles';
+  if (tipo === 'personalizada') return '10 a 12 días hábiles';
+  if (tipo === 'mascotas' && subcategoria !== 'Realistas') return '6 días hábiles';
+  return '8 días hábiles';
 }
 
 // Los mismos tiempos, pero como número para el calendario.
-// En "9 a 11 días" se usa el más largo (11) para no prometer de más.
+// En "10 a 12 días" se usa el más largo (12) para no prometer de más.
 function diasProduccion(tipo, subcategoria) {
-  if (tipo === 'personalizada') return 11;
-  if (tipo === 'mascotas' && subcategoria !== 'Realistas') return 5;
-  return 7;
+  if (tipo === 'personalizada') return 12;
+  if (tipo === 'mascotas' && subcategoria !== 'Realistas') return 6;
+  return 8;
 }
 
 // Próximo día hábil (el mismo día si ya es hábil)
@@ -520,18 +520,23 @@ function Cotizador({
     if (carrito.length === 0 && paso !== 'listo') setPaso('carrito');
   }, [carrito.length, paso]);
 
-  // Al agregar una figura, bajar hasta el calendario
+  // Al agregar una figura, mostrar el resumen compacto del carrito
   useEffect(() => {
     if (irAlCalendario === 0) return undefined;
 
     const temporizador = setTimeout(() => {
       document
-        .getElementById('calendario-entrega')
+        .getElementById('carrito-panel')
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 250);
 
     return () => clearTimeout(temporizador);
   }, [irAlCalendario]);
+
+  useEffect(() => {
+    if (!['solicitud_publica','solicitud_web'].includes(paso)) return;
+    document.getElementById('carrito-panel')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }, [paso]);
 
   // CAMBIO DE TIPO DE FIGURA (la lista de arriba)
   function cambiarTipo(nuevoTipo) {
@@ -894,10 +899,10 @@ function Cotizador({
     }
     if (!aceptaFecha) {
       setErrorFecha(
-        'Marca la casilla para confirmar que estás consciente de la fecha de entrega.'
+        'Marca la casilla para aceptar el plazo estimado de preparación.'
       );
       document
-        .getElementById('calendario-entrega')
+        .getElementById('fecha-confirmar')
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
@@ -1280,7 +1285,7 @@ function Cotizador({
         </p>
       </div>
 
-      <div className="cotizador-layout">
+      <div className={'cotizador-layout'+(['solicitud_publica','solicitud_web'].includes(paso)?' checkout-activo':'')}>
 
         {/* FORMULARIO */}
         <div className="cotizador-form" id="aj-wizard" style={{scrollMarginTop: '110px'}}>
@@ -1326,6 +1331,12 @@ function Cotizador({
                 </div>
               </div>
             )}
+
+            {tipo==='personalizada'&&<div className="aj-encargo-especial">
+              <strong>¿Tienes otra idea en mente?</strong>
+              <p>Cuéntanos si quieres una composición, personaje o diseño diferente a las opciones de aquí.</p>
+              <a href="https://wa.me/573202651103?text=Hola%2C%20Aj%C3%A1%20Studio.%20Quiero%20cotizar%20una%20creaci%C3%B3n%20diferente." target="_blank" rel="noopener noreferrer">Quiero algo diferente · WhatsApp ↗</a>
+            </div>}
 
             {/* TAMAÑO */}
             {tipo === 'personas' ? (
@@ -1469,7 +1480,7 @@ function Cotizador({
               `Realista de 5 cm: ${dinero(precioIndividual(5))} · de 6.5 cm: ${dinero(precioIndividual(6.5))}. El precio se ajusta según el tamaño. `}
             {tipo === 'personalizada' &&
               `12 cm: 1 figura ${dinero(precioCreacion(12, 1))} · 2 figuras ${dinero(precioCreacion(12, 2))}. El precio se ajusta según el tamaño. `}
-            Envío calculado según tu destino · Entrega en {tiempoEntrega(tipo, subcategoria)}.
+            Envío calculado según tu destino · Producción: {tiempoEntrega(tipo, subcategoria)}.
           </p>
 
           {((medidaLibre || tipo==='personas') ? cmValido : Boolean(MASCOTAS_FIJAS[subcategoria])) && (
@@ -1971,14 +1982,14 @@ function Cotizador({
         </div>
 
         {/* CARRITO */}
-        <aside className="carrito-panel">
+        <aside className="carrito-panel" id="carrito-panel">
 
           <span className="eyebrow">TU PEDIDO</span>
 
           <h3>Mi carrito <span>({carrito.length})</span></h3>
           {!carritoListo && <p role="status">Recuperando carrito guardado…</p>}
           {carrito.length>0 && paso==='carrito' && !MODO_DEMO && !MODO_PRIVADO && <div className="aj-saved-cart">
-            <label><input type="checkbox" checked={guardarLocal} onChange={e=>{setGuardarLocal(e.target.checked);setNotaGuardado(''); if(!e.target.checked)borrarCarrito().catch(()=>{});}}/><span>Guardar carrito en este dispositivo por 7 días (incluye tus fotos). No se guardan datos de envío ni comprobantes.</span></label>
+            <label><input type="checkbox" checked={guardarLocal} onChange={e=>{setGuardarLocal(e.target.checked);setNotaGuardado(''); if(!e.target.checked)borrarCarrito().catch(()=>{});}}/><span>Guardar carrito 7 días en este dispositivo (incluye fotos, no datos de envío).</span></label>
             {notaGuardado&&<small role="status">{notaGuardado}</small>}
           </div>}
 
@@ -1990,12 +2001,12 @@ function Cotizador({
           ) : (
             <div className="carrito-lista">
 
-              {carrito.map((producto, indice) => (
+              {carrito.map((producto) => (
                 <article className="carrito-item" key={producto.id}>
 
                   <div className="carrito-item-cabecera">
                     <strong>
-                      {indice + 1}. {producto.nombreTipo}
+                      {producto.nombreTipo}{producto.subcategoria?' · '+producto.subcategoria:''}
                     </strong>
 
                     {paso !== 'listo' && (
@@ -2010,10 +2021,11 @@ function Cotizador({
                     )}
                   </div>
 
-                  {producto.subcategoria && (
-                    <p>Estilo: {producto.subcategoria}</p>
-                  )}
-
+                  <div className="carrito-linea carrito-item-resumen">
+                    <span>{producto.medida} · {producto.cantidad} {unidadTexto(producto.tipo, producto.subcategoria, producto.cantidad)}</span>
+                    <strong>{producto.precioFigura===null?'Por cotizar':dinero(producto.precioFigura+producto.precioMascota+producto.precioLlaveros+producto.precioFiguraLlavero)}</strong>
+                  </div>
+                  <details className="carrito-plegable carrito-item-detalles"><summary>Ver detalles</summary>
                   <div className="carrito-linea">
                     <span>
                       {producto.medida} · {producto.cantidad}{' '}
@@ -2089,6 +2101,7 @@ function Cotizador({
                   {producto.esRegalo && (
                     <p>🎁 Regalo para {producto.regaloPara}: “{producto.regaloMensaje}”</p>
                   )}
+                  </details>
                 </article>
               ))}
             </div>
@@ -2097,16 +2110,20 @@ function Cotizador({
           {/* CALENDARIO: ¿PARA CUÁNDO LO NECESITAS? */}
           {carrito.length > 0 && paso === 'carrito' && primeraFecha && (
             <>
+              <details className="carrito-plegable carrito-fecha">
+                <summary><span>Fecha deseada <small>{fechaEntrega?textoFecha(deClave(fechaEntrega)):'Opcional · elegir fecha'}</small></span></summary>
               <CalendarioEntrega
                 dias={diasPedido}
                 bloqueados={bloqueados}
                 elegida={fechaEntrega}
                 onElegir={setFechaEntrega}
               />
+              </details>
+              <p className="carrito-fecha-estimada">Preparación estimada: <strong>{textoFecha(primeraFecha)}</strong></p>
 
               {MODO_PRIVADO&&<p className="flujo-nota">Fecha estimada de preparación desde el pago confirmado; los tiempos del transportista pueden variar.</p>}
               {/* CASILLA OBLIGATORIA: conciencia de la fecha de entrega */}
-              <label className="incluye-base">
+              <label className="incluye-base" id="fecha-confirmar">
                 <input
                   type="checkbox"
                   checked={aceptaFecha}
@@ -2117,9 +2134,9 @@ function Cotizador({
                 />
 
                 <div>
-                  <strong>Estoy consciente de la fecha de entrega *</strong>
+                  <strong>Acepto el plazo estimado de preparación *</strong>
                   <p>
-                    {!MODO_DEMO&&!CHECKOUT_PRUEBA ? 'Entiendo que la fecha es una estimación desde la confirmación del pago; las fechas urgentes o especiales requieren revisión.' : esTentativa && fechaSegura
+                    {!MODO_DEMO&&!CHECKOUT_PRUEBA ? 'Desde el pago confirmado; el transporte toma tiempo adicional. Las fechas urgentes o especiales requieren revisión.' : esTentativa && fechaSegura
                       ? `Entiendo que mi fecha es tentativa y que la fecha segura de entrega es el ${textoFecha(fechaSegura)}.`
                       : fechaFinal
                         ? `Entiendo que mi pedido estará listo para el ${textoFecha(deClave(fechaFinal))}.`
@@ -2149,8 +2166,8 @@ function Cotizador({
                   </button>
                 </div>
               ) : (
-                <>
-                  <span>¿Tienes un código de descuento?</span>
+                <details className="carrito-plegable">
+                  <summary>¿Tienes un código de descuento?</summary>
 
                   <div className="descuento-fila">
                     <input
@@ -2178,7 +2195,7 @@ function Cotizador({
                       {mensajeCodigo}
                     </p>
                   )}
-                </>
+                </details>
               )}
 
               {descuentoActivo && mensajeCodigo && (
@@ -2276,7 +2293,7 @@ function Cotizador({
           )}
 
           {/* TOTAL */}
-          {carrito.length > 0 && (
+          {carrito.length > 0 && !['solicitud_publica','solicitud_web'].includes(paso) && (
             <div className="carrito-total">
               <div className="carrito-subtotal">
                 <span>Subtotal de productos</span>
@@ -2314,9 +2331,7 @@ function Cotizador({
                   </div>
 
                   <p>
-                    Si eliges anticipo, el otro 50 % se paga
-                    cuando tu pedido esté listo. El envío está incluido en el total mostrado.
-                    Si modificas el pedido después de pagar, confirma el nuevo anticipo con nosotros.
+                    El saldo se paga cuando tu pedido esté listo. El total incluye el envío.
                   </p>
                 </>
               )}

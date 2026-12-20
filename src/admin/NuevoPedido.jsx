@@ -1,4 +1,5 @@
 import {useState,useRef} from 'react';
+import DocumentoEnvio,{documentoVacio,documentoValido,normalizarDocumento} from '../DocumentoEnvio';
 import {DEMO,supabase} from './cliente';
 import {ajustar,PRECIOS_BASE,PRECIO_LLAVERO_ACCESORIO_ACTUAL} from '../promo';
 export const pesos=v=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(v||0));
@@ -19,6 +20,7 @@ function CampoPago({pago,setPago,max}){
 export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""}){
  const req=useRef(crypto.randomUUID());
  const [info,setInfo]=useState({nombre:'',email:'',celular:'',origen:'whatsapp',responsable:responsableInicial,fecha:'',ciudad:'',direccion:'',zona:'',notas:'',plan_pago:'anticipo',descuento:0,envioManual:''});
+ const [documento,setDocumento]=useState({...documentoVacio});
  const [items,setItems]=useState([itemNuevo()]);
  const [pago,setPago]=useState(abonoInicial);
  const [recibido,setRecibido]=useState(false);
@@ -44,7 +46,9 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
   if(!info.zona && info.envioManual==='')return setError('Selecciona una zona de envío o indica un importe manual (0 si recogerá).');
   if(Number(info.descuento)>subtotal)return setError('El descuento supera el subtotal.');
   if(recibido&&(!pago.verificado||Number(pago.monto)<=0||Number(pago.monto)>total))return setError('Revisa el monto y confirma que recibiste el dinero.');
-  const datos={...info,descuento:Number(info.descuento),envio,zona:info.zona||null,productos:items.map(({key,...p})=>({...p,cantidad:Number(p.cantidad),precio:Number(p.precio),accesorios:Number(p.accesorios),precio_accesorio:Number(p.precio_accesorio)})),pago:recibido?{...pago,monto:Number(pago.monto)}:null};
+  const hayDocumento=Object.values(documento).some(v=>v.trim());
+  if(hayDocumento&&!documentoValido(documento))return setError('Completa los tres datos de identificación o déjalos vacíos si aún no los tienes.');
+  const datos={...info,...(hayDocumento?{documento_envio:normalizarDocumento(documento)}:{}),descuento:Number(info.descuento),envio,zona:info.zona||null,productos:items.map(({key,...p})=>({...p,cantidad:Number(p.cantidad),precio:Number(p.precio),accesorios:Number(p.accesorios),precio_accesorio:Number(p.precio_accesorio)})),pago:recibido?{...pago,monto:Number(pago.monto)}:null};
   setBusy(true);
   try{await onSave(req.current,datos)}catch(e){setError(e.message||'No se pudo guardar. Puedes reintentar.')}finally{setBusy(false)}
  }
@@ -73,7 +77,7 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
  <label className="t-full">Descripción y detalles<textarea rows="3" maxLength={3000} value={p.descripcion} onChange={e=>cambiar(p.key,'descripcion',e.target.value)} placeholder="Ropa, colores, postura, regalo…"/></label>
  </div></div>)}
  </section>
- <section className="t-panel"><h3>Entrega</h3><div className="t-manual-grid"><label>Ciudad o municipio<input maxLength={150} value={info.ciudad} onChange={e=>set('ciudad',e.target.value)}/></label><label>Fecha acordada<input type="date" value={info.fecha} onChange={e=>set('fecha',e.target.value)}/></label><label className="t-full">Dirección<textarea rows="2" maxLength={1000} value={info.direccion} onChange={e=>set('direccion',e.target.value)}/></label><label>Zona de envío<select value={info.zona} onChange={e=>set('zona',e.target.value)}><option value="">Seleccionar o indicar importe manual</option>{zonas.map(z=><option key={z.zona} value={z.zona}>{z.nombre}</option>)}</select></label><label>Envío manual (opcional)<input type="number" min="0" max="10000000" step="1" value={info.envioManual} onChange={e=>set('envioManual',e.target.value)} placeholder={String(tarifa)}/></label><label className="t-full">Notas internas del taller<textarea rows="3" maxLength={3000} value={info.notas} onChange={e=>set('notas',e.target.value)}/></label></div></section>
+ <section className="t-panel"><h3>Entrega</h3><div className="t-manual-grid"><label>Ciudad o municipio<input maxLength={150} value={info.ciudad} onChange={e=>set('ciudad',e.target.value)}/></label><label>Fecha acordada<input type="date" value={info.fecha} onChange={e=>set('fecha',e.target.value)}/></label><label className="t-full">Dirección<textarea rows="2" maxLength={1000} value={info.direccion} onChange={e=>set('direccion',e.target.value)}/></label><label>Zona de envío<select value={info.zona} onChange={e=>set('zona',e.target.value)}><option value="">Seleccionar o indicar importe manual</option>{zonas.map(z=><option key={z.zona} value={z.zona}>{z.nombre}</option>)}</select></label><label>Envío manual (opcional)<input type="number" min="0" max="10000000" step="1" value={info.envioManual} onChange={e=>set('envioManual',e.target.value)} placeholder={String(tarifa)}/></label><div className="t-full"><details><summary>Documento de quien recibe (opcional al crear)</summary><div className="t-manual-grid"><DocumentoEnvio value={documento} onChange={setDocumento} nombreSugerido={info.nombre}/></div><p className="t-note">Puedes completarlo después en el detalle del pedido. No se envía a Sheets.</p></details></div><label className="t-full">Notas internas del taller<textarea rows="3" maxLength={3000} value={info.notas} onChange={e=>set('notas',e.target.value)}/></label></div></section>
  <section className="t-panel"><h3>Pago</h3><label>Modalidad<select value={info.plan_pago} onChange={e=>set('plan_pago',e.target.value)}><option value="anticipo">Anticipo del 50%</option><option value="completo">Pago completo</option></select></label>
  <label className="t-check"><input type="checkbox" checked={recibido} onChange={e=>{setRecibido(e.target.checked);setPago(abonoInicial)}}/> Ya recibí un pago por fuera de la página</label>{recibido&&<CampoPago pago={pago} setPago={setPago} max={total}/>}
  </section>

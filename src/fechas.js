@@ -16,7 +16,7 @@ const FESTIVOS = [
   '2026-12-08', '2026-12-25',
   // 2027
   '2027-01-01', '2027-01-11', '2027-03-22', '2027-03-25', '2027-03-26',
-  '2027-05-01', '2027-05-10', '2027-05-31', '2027-06-07', '2027-07-05',
+  '2027-05-01', '2027-05-10', '2027-05-31', '2027-06-07', '2027-07-05', '2027-07-12',
   '2027-07-20', '2027-08-07', '2027-08-16', '2027-10-18', '2027-11-01',
   '2027-11-15', '2027-12-08', '2027-12-25',
 ];
@@ -40,8 +40,7 @@ export const deClave = (clave) => {
 
 // Hoy, sin hora
 export const hoy = () => {
-  const n = new Date();
-  return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  return deClave(new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
 };
 
 export const sumarDias = (f, n) =>
@@ -53,6 +52,7 @@ export const textoFecha = (f) =>
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: 'numeric',
   });
 
 export const esFestivo = (f) => FESTIVOS_SET.has(aClave(f));

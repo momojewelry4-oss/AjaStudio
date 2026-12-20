@@ -16,7 +16,7 @@ const states={creado:'Preparando',pendiente:'Pendiente de confirmar',aprobado:'C
 async function request(accion,datos={},form){
  if(!/^[a-f0-9]{64}$/.test(token))throw Error('Necesitas el enlace privado del taller.');
  const r=await fetch(endpoint,{method:'POST',headers:form?{apikey:key}:{apikey:key,'Content-Type':'application/json'},body:form||JSON.stringify({accion,token,...datos}),cache:'no-store',referrerPolicy:'no-referrer'});
- const d=await r.json();if(!r.ok)throw Error(d.error||'No se pudo consultar el pedido.');return d;
+ const d=await r.json();if(!r.ok){const e=Error(d.error||'No se pudo consultar el pedido.');e.status=r.status;throw e}return d;
 }
 function App(){
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[medio,setMedio]=useState(''),[email,setEmail]=useState(''),[file,setFile]=useState(null),[accepted,setAccepted]=useState(false);
@@ -26,7 +26,7 @@ function App(){
   try{let form;
    if(photo){if(!file)throw Error('Selecciona el comprobante.');form=new FormData();form.append('token',token);form.append('pago_id',data.activo.id);form.append('archivo',await comprimirWebp(file),'comprobante.webp')}
    const d=await request(accion,datos,form);setData(d);setAccepted(false);if(photo)setFile(null);
-  }catch(e){setError(e.message)}finally{lock.current=false;setBusy(false)}
+  }catch(e){if(e.status===401||e.status===403)setData(null);setError(e.message)}finally{lock.current=false;setBusy(false)}
  }
  useEffect(()=>{run('estado')},[]);
  const options=data?.opciones||{},a=data?.activo,q=options[medio],ready=!!q&&accepted&&!busy;
@@ -34,10 +34,7 @@ function App(){
   <h1>Mi pedido</h1><p className="pay-intro">Consulta el avance de tu creación y el estado de tus pagos.</p>
   {data?.esperando_registro?<p className="pay-warning">Recibimos tu solicitud. Cuando el taller la confirme, aquí podrás consultar el pedido. Guarda este enlace.</p>:data&&<>
    <div className="pay-ref">Referencia <strong>{data.referencia}</strong></div>
-   {data.estado!=='cancelada'&&<CodigoPedido token={token}/>}
-   {(Object.keys(options).length>0||a)&&<button className="pay-button" type="button" onClick={()=>document.getElementById('pagos')?.scrollIntoView({behavior:'smooth'})}>{Number(data.pagado_cop)>0?'Continuar al pago del saldo':'Continuar al pago'}</button>}
-   <SeguimientoPedido estado={data.estado} saldo={data.saldo_cop} token={token} revision={data}/>
-   <div id="pagos"></div>
+   <h2 id="pagos" className="pay-section-title">Pagos de tu pedido</h2>
    <div className="pay-amount"><span>Total del pedido</span><strong>{money(data.total_cop)}</strong></div>
    {data.productos?.length>0&&<details style={{margin:'10px 0'}}><summary>Resumen de creaciones</summary><ul>{data.productos.map((p,i)=><li key={i}>{p.cantidad} × {p.estilo||p.linea} · {p.medida_cm} cm · {money(p.total_linea_cop)}</li>)}</ul>{data.desglose&&<dl><div><dt>Productos</dt><dd>{money(data.desglose.subtotal_cop)}</dd></div><div><dt>Descuento</dt><dd>{money(data.desglose.descuento_cop)}</dd></div><div><dt>Envío</dt><dd>{money(data.desglose.costo_envio_cop)}</dd></div></dl>}</details>}
    <InformacionComercial info={data.info_comercial}/>
@@ -62,6 +59,8 @@ function App(){
   {error&&<p role="alert" className="pay-warning">{error}</p>}
   <button className="pay-secondary" disabled={busy} onClick={()=>run('estado')}>{busy?'Consultando…':'Actualizar pedido'}</button>
   {data?.intentos?.some(i=>i.medio==='mercadopago')&&<button className="pay-secondary" disabled={busy} onClick={()=>run('verificar')}>Consultar resultado en Mercado Pago</button>}
- </section><a className="cliente-retorno" href="/mi-pedido.html">Consultar un pedido con su código</a><p className="pay-foot">Ajá Studio · Este enlace es privado. No lo compartas públicamente.</p></main>
+ </section>
+ {data&&!data.esperando_registro&&<>{data.estado!=='cancelada'&&<section className="pay-card pay-followup"><CodigoPedido token={token}/></section>}<section className="pay-card pay-followup"><SeguimientoPedido estado={data.estado} saldo={data.saldo_cop} token={token} revision={data}/></section></>}
+ <a className="cliente-retorno" href="/mi-pedido.html">Consultar un pedido con su código</a><p className="pay-foot">Ajá Studio · Este enlace es privado. No lo compartas públicamente.</p></main>
 }
 createRoot(document.getElementById('root')).render(<App/>);

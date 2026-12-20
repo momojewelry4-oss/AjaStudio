@@ -1,0 +1,98 @@
+AJÁ STUDIO — MI PEDIDO Y SEGUIMIENTO
+Actualización sobre la versión de COMPRA DIRECTA (migraciones 015 y 016).
+No modifica los importes, los pagos ya registrados, los pedidos ni los secretos actuales.
+No sustituye Cloudinary, Sheets, Mercado Pago ni Bre-B.
+
+1. INSTALAR ARCHIVOS
+Cierra el servidor de Vite (Ctrl+C). Descarga el ZIP y descomprímelo en tu
+carpeta C:\Users\User\aja-studio, reemplazando los archivos coincidentes.
+Desde PowerShell, estando en la carpeta del proyecto, puedes usar:
+
+$zip = Get-ChildItem "$HOME\Downloads" -Filter "AjaStudio_seguimiento_cliente*.zip" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($zip) { Expand-Archive -LiteralPath $zip.FullName -DestinationPath "$HOME\aja-studio" -Force } else { Write-Host "Primero descarga el ZIP" }
+
+2. SUPABASE -> SQL Editor -> New query
+Abre APLICAR_EN_SUPABASE_SEGUIMIENTO.sql en Visual Studio Code.
+Copia su CONTENIDO completo, no la ruta del archivo. Pégalo en SQL Editor y Run.
+Conserva tus pedidos actuales. Las fotos preexistentes quedan privadas.
+
+3. SUPABASE -> Edge Functions
+Crea una función nueva con slug (endpoint) EXACTO: aja-seguimiento
+Abre supabase/functions/aja-seguimiento/index.ts y copia todo su contenido
+reemplazando el código de ejemplo. Deploy. En Details / Function configuration,
+desactiva Verify JWT with legacy secret y guarda. La función verifica
+el token de pedido o la sesión del cliente por su cuenta. El slug de la URL
+debe terminar /functions/v1/aja-seguimiento.
+Usa los secretos Cloudinary que ya configuraste. No pegues secretos en el código.
+No cambies ni redepliegues aja-media ni aja-pago-real, pues se reutilizan.
+
+4. PUBLICAR
+En la terminal, desde C:\Users\User\aja-studio:
+npm run build
+git add src/App.jsx src/SolicitudWebCheckout.jsx src/admin/FotosPedido.jsx src/admin/cliente.js src/pago/main.jsx src/cliente mi-pedido.html vite.config.js supabase/migrations/20261220001700_aja_seguimiento_cliente.sql supabase/functions/aja-seguimiento/index.ts APLICAR_EN_SUPABASE_SEGUIMIENTO.sql LEEME_SEGUIMIENTO_CLIENTE.txt
+git commit -m "Seguimiento privado y recuperación de pedidos por correo"
+git push origin main
+
+No uses git add . si tienes archivos .env o cambios privados sin revisar.
+Espera que GitHub Pages termine de publicar. Abre:
+https://ajastudio.online/admin.html
+https://ajastudio.online/mi-pedido.html
+
+El seguimiento con enlace privado debe poder usarse sin SMTP. Para el
+acceso por código de correo de clientes externos, completar el paso 5.
+Si aún no completaste la instalación de compra directa, instálala antes.
+
+5. UNA SOLA VEZ: CORREO DE VERIFICACIÓN DE CLIENTES
+El remitente predeterminado de Supabase solo entrega a miembros del proyecto.
+Para clientes reales, configura un servidor SMTP propio en Authentication >
+Emails > SMTP Settings (puede variar el nombre de la sección). Usa un servicio
+de correo transaccional con un plan gratuito, como Resend, si sus límites son
+suficientes. Verifica tu dominio del remitente con los registros DNS del proveedor.
+No borres los registros DNS que sostienen GitHub Pages. Completa host, puerto,
+usuario, contraseña SMTP y dirección de remitente en Supabase. No compartas
+credenciales por chat. Mantén la confirmación de correo habilitada. Los nuevos
+usuarios deben poder registrarse por email, sin volverlos administradores.
+No uses una contraseña personal como secreto SMTP salvo indicación del proveedor.
+
+En Authentication > Email Templates, edita las plantillas Magic Link y
+Confirm signup. En ambas, usa la variable {{ .Token }} en vez del enlace de
+confirmación. Ejemplo de asunto:
+Tu código de acceso a Ajá Studio
+Ejemplo de cuerpo HTML para ambas:
+<h2>Ajá Studio · Mis pedidos</h2>
+<p>Tu código de verificación es:</p>
+<p style="font-size:26px;font-weight:bold">{{ .Token }}</p>
+<p>Escríbelo en Mi pedido. Si no solicitaste el código, ignora este correo.</p>
+Esto permite ingresar el código recibido directamente en la página.
+Los administradores actuales conservan su correo y contraseña.
+
+Docs:
+https://supabase.com/docs/guides/auth/auth-smtp
+https://supabase.com/docs/guides/auth/auth-email-passwordless
+https://supabase.com/docs/guides/auth/auth-email-templates
+
+6. VERIFICAR
+Desde el taller, abre un pedido de prueba existente con correo correcto.
+En Fotografías del pedido, elige Avance o Figura terminada y confirma
+"Compartir estas fotos con el cliente" antes de subir el archivo.
+Para fotos existentes, pulsa Mostrar al cliente. Referencias y comprobantes
+no se pueden compartir desde esta función.
+Abre el enlace privado y revisa la etapa, fotos y saldo (sin crear un cobro).
+Mueve el pedido por las etapas de fabricación y pulsa Actualizar pedido desde
+la vista del cliente. Los cambios deben verse sin volver a publicar el sitio.
+Después de configurar SMTP, abre Mi pedido en otro dispositivo o incógnito.
+Introduce el correo del pedido, comprueba la llegada del código y consulta.
+Comprueba con otro correo que no aparezca ese pedido. No uses clientes reales
+ni hagas transferencias de prueba. Los pedidos manuales sin email guardado
+no aparecen por correo: pueden seguir consultándose con el enlace privado.
+Las fotos no se publican en la galería de la tienda. Las URL temporales de
+imágenes compartidas expiran en 5 minutos; ocultarlas impide nuevos enlaces.
+La recuperación por correo muestra hasta 100 pedidos recientes del correo.
+La página genera un enlace privado de 24 horas cada vez que se abre un pedido
+desde Mis pedidos; la sesión del cliente se conserva en la pestaña hasta
+cerrarla o cerrar sesión. Los enlaces anteriores siguen su vigencia original.
+
+Validado aquí: compilación, SQL sobre base simulada local, aislamiento de
+clientes, permisos, galería, flujo de código y pago de saldo simulado en móvil.
+Pendiente: configurar SMTP, aplicar SQL, desplegar función, publicar y verificar
+con tu cuenta real. No hemos tocado tus pedidos o pagos reales.

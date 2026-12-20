@@ -1,0 +1,96 @@
+AJÁ STUDIO — CÓDIGOS, AVISOS Y LIMPIEZA
+Una sola actualización. No necesitas Resend ni configurar SMTP.
+Requiere las migraciones de compra directa y seguimiento (015, 016 y 017),
+que ya instalaste. No modifica tarifas ni activa o pausa los cobros.
+
+1. Descarga el ZIP. En la terminal de VS Code, pega:
+
+$zip = Get-ChildItem "$HOME\Downloads" -Filter "AjaStudio_codigos_avisos_limpieza*.zip" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($zip) { Expand-Archive -LiteralPath $zip.FullName -DestinationPath "$HOME\aja-studio" -Force } else { Write-Host "Primero descarga el ZIP" }
+
+2. SQL Editor de Supabase: copia TODO el contenido de
+APLICAR_EN_SUPABASE_CODIGOS_AVISOS.sql y ejecútalo (Run).
+La instalación no elimina pedidos, fotos o pagos. El acceso por correo de
+la migración 017 se sustituye por los códigos.
+
+3. Edge Functions -> aja-seguimiento -> Code.
+Reemplaza el contenido de la función existente con el archivo
+supabase/functions/aja-seguimiento/index.ts y pulsa Deploy updates.
+IMPORTANTE: el slug sigue siendo aja-seguimiento. Verify JWT with legacy
+secret permanece desactivado porque el código comprueba cada acceso.
+Reutiliza los secretos ya instalados de Turnstile, Cloudinary y Sheets.
+No cambies las funciones de pagos, media ni Sheets.
+
+4. Publica desde la carpeta principal del proyecto:
+npm run build
+git add src/App.jsx src/SolicitudWebCheckout.jsx src/pago/main.jsx src/cliente src/admin/Admin.jsx src/admin/cliente.js src/admin/FotosPedido.jsx src/admin/CodigoSeguimiento.jsx src/admin/LimpiezaPedido.jsx mi-pedido.html vite.config.js supabase/migrations/20261220001800_aja_codigos_avisos_limpieza.sql supabase/functions/aja-seguimiento/index.ts APLICAR_EN_SUPABASE_CODIGOS_AVISOS.sql integraciones/aja_avisos.gs LEEME_CODIGOS_AVISOS_LIMPIEZA.txt
+git commit -m "Codigos de seguimiento, avisos y limpieza segura"
+git push origin main
+
+No uses git add . si tienes archivos secretos o cambios no revisados.
+Espera el despliegue de GitHub Pages.
+
+5. AVISOS DE NUEVOS PEDIDOS (sin cambiar tu sincronización).
+Abre tu Google Sheets -> Extensiones -> Apps Script.
+Pulsa + junto a Archivos -> Secuencia de comandos. Llámalo Avisos.
+Copia TODO el archivo integraciones/aja_avisos.gs en el nuevo Avisos.gs.
+No borres ni reemplaces Código.gs (tu sincronización actual).
+En Configuración del proyecto -> Propiedades de las secuencias de comandos,
+agrega solamente:
+  Propiedad: AJA_AVISOS_EMAIL
+  Valor: tu correo privado donde quieres recibir avisos.
+Conserva AJA_SYNC_URL y AJA_SYNC_SECRET exactamente como están.
+Guarda el proyecto. Selecciona ajaActivarAvisos en la lista de funciones
+y pulsa Ejecutar. Autoriza el envío de correo de Google cuando lo solicite.
+Recibirás un correo de prueba "Avisos activados"; después recibes avisos de
+nuevos pedidos web o solicitudes para revisar, aproximadamente cada 5 minutos.
+No confirma pagos. Si hay muchos eventos, llegan agrupados en un correo.
+Los avisos no se envían por WhatsApp automáticamente.
+La cuota de MailApp y los disparadores de Google aplican; el horario puede
+variar. Si el correo falla, el evento queda pendiente. Si se envía el correo
+pero falla la confirmación, puede llegar un aviso duplicado.
+
+6. SEGUIMIENTO
+https://ajastudio.online/mi-pedido.html
+El cliente recibe un código aleatorio de 20 caracteres en el enlace privado
+tras el registro de su pedido. Puede guardarlo y consultarlo desde cualquier
+dispositivo; no necesita email ni cuenta. Los encargos pendientes de revisión
+conservan su enlace original hasta quedar registrados. El taller puede emitir
+un código en Seguimiento del cliente y abrir el mensaje preparado de WhatsApp.
+El administrador debe pulsar enviar en WhatsApp; no se cobra ni se envía
+automáticamente desde la página. Los códigos duran 365 días y se guardan
+como hash; el original no se recupera del servidor. Pueden emitirse hasta
+cinco activos por pedido. Puedes revocar todos si es necesario; los enlaces
+privados anteriores y sesiones ya abiertas conservan su vigencia. La
+cancelación bloquea la emisión y el acceso por código. La entrada usa
+Turnstile; no requiere que la recepción de pedidos esté abierta, pero sí
+los secretos y el widget existentes del dominio. El acceso desde localhost
+es sólo para previsualización; prueba el código real en el dominio publicado.
+
+7. LIMPIEZA
+Pedidos -> abre un pedido -> Archivo y limpieza.
+Archivar: separa entregados/cancelados sin cobros abiertos o en disputa.
+Restaurar: Pedidos -> Estado -> Archivados (hasta 100 recientes).
+La contabilidad, clientes y fotos de ventas reales permanecen. La vista
+principal excluye archivados; los reportes permanentes siguen en Sheets.
+Eliminar pedido de prueba definitivamente: sólo por confirmar o cancelado
+sin ningún intento de cobro real y sin evidencia de piloto. Si existen
+simulaciones activas, espera su vencimiento o archiva. Escribe exactamente
+la referencia en el cuadro de confirmación. No se puede deshacer.
+Se eliminan el pedido ficticio, productos, historial, códigos, accesos y
+referencias de sus fotos; sólo sus fotos van a una cola para limpieza real
+en Cloudinary. Los registros de Sheets ya exportados no se borran
+intencionalmente, y el cliente se conserva por si tiene otros pedidos.
+No borra ningún pago real. En Reportes -> Limpiar fotografías pendientes
+puedes reintentar borrados pendientes (20 fotos por ejecución).
+Si un pedido tiene un intento de pago real, incluso rechazado o pendiente,
+no lo borres: concílialo, cancela si corresponde y archiva.
+Las imágenes en Cloudinary ocupan la mayor parte del espacio; conservar
+la información financiera en Supabase protege pagos y seguimiento.
+
+VERIFICACIÓN
+Pruebas locales: compilación, SQL con usuarios y pedidos ficticios,
+acceso restringido por código, archivo reversible, borrado de prueba
+sin pagos, cola de fotos, aviso por correo simulado y checkout móvil.
+No se ha publicado ni probado con tu cuenta real; verifica después de
+aplicar el SQL, desplegar la función, publicar y habilitar el disparador.

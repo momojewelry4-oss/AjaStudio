@@ -1,0 +1,52 @@
+AJÁ STUDIO · Actualización 019 · carrito, Mi pedido, documentos y calendario
+
+INSTALACIÓN (proyecto C:\Users\User\aja-studio)
+1. Extrae este ZIP en la carpeta de tu proyecto. Acepta reemplazar los archivos.
+2. Abre en VS Code APLICAR_EN_SUPABASE_INTERFAZ_DOCUMENTOS.sql.
+   Copia todo el CONTENIDO (Ctrl+A, Ctrl+C), no la ruta, en una nueva consulta
+   de Supabase > SQL Editor y pulsa Run. Debe aparecer:
+   019 · Documento privado y plazos actualizados.
+3. Supabase > Edge Functions > aja-solicitud-web > Code.
+   Abre supabase/functions/aja-solicitud-web/index.ts en VS Code, copia TODO
+   y reemplaza el código de esa función. Deploy updates. Conserva los secretos,
+   el slug y la configuración (Verify JWT desactivado para el endpoint público,
+   que valida cada operación privada según su token).
+4. En terminal PowerShell de VS Code, dentro del proyecto:
+   npm run build
+   git add src supabase APLICAR_EN_SUPABASE_INTERFAZ_DOCUMENTOS.sql LEEME_INTERFAZ_DOCUMENTOS.txt
+   git commit -m "Carrito compacto, seguimiento, documentos y calendario 2027"
+   git push origin main
+   Espera el deploy de GitHub Pages. Comprueba https://ajastudio.online/
+   y https://ajastudio.online/admin.html. Actualiza con Ctrl+F5.
+
+La SQL es transaccional y no borra pedidos, clientes, fotos, pagos ni precios.
+Aplica los pasos seguidos: entre SQL y publicación una página antigua puede
+rechazar nuevas solicitudes sin documento. Las solicitudes ya iniciadas
+antes de esta actualización pueden continuar; sus documentos se pueden
+completar después desde el taller.
+
+CAMBIOS
+- Mi pedido: pagos, código privado y seguimiento, en ese orden.
+- Carrito: resumen por producto, detalles, calendario y descuento plegables.
+- Checkout normal sin un botón redundante de enviar cotización por WhatsApp;
+  la opción sigue disponible para encargos por cotizar o si está pausado.
+- En Personalizados: Quiero algo diferente, consulta por WhatsApp.
+- Producción desde confirmación del pago: 6 días hábiles (mascotas
+  no realistas), 8 días (personas y mascotas realistas), 10 a 12 días
+  (creaciones personalizadas, calendario usa 12). Transporte aparte.
+- Calendario completo hasta diciembre de 2027, sábados, domingos, 19 festivos
+  (incluye lunes 12 de julio, Ley 2578 de 2026) y bloqueos del taller.
+- Compra web: nombre, tipo y número del documento del destinatario.
+  No se solicita foto del documento. Se conserva exclusivamente en
+  el pedido privado de Supabase, no en Sheets ni en las pantallas públicas
+  de seguimiento. Se consulta bajo Pedidos > detalle > Ver / editar
+  documento de envío. Para pedidos manuales el documento es opcional al
+  crearlos; puedes completarlo después desde el detalle.
+- Revisa tu texto de política de datos en el panel: incluye la finalidad
+  de identificación para el envío y la transferencia de esa información
+  a la transportadora que realiza el despacho.
+
+No cambian los precios, las tarifas de envío, el recargo, las llaves,
+los avisos, la lógica de cobros ni la sincronización existente.
+Las fechas siguen siendo estimadas desde el pago confirmado.
+No se ha realizado ningún cobro real ni publicado cambios en tu dominio.

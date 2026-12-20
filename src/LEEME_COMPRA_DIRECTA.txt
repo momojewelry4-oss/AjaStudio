@@ -1,0 +1,60 @@
+AJÁ STUDIO · Compra directa desde el cotizador original
+Esta actualización reemplaza la de pagos simplificados; no instala otro sitio.
+Incluye los dos cambios SQL (activación sin piloto y registro directo) en un
+solo archivo APLICAR_EN_SUPABASE_COMPRA_DIRECTA.sql. Requiere las migraciones
+001 a 014 instaladas (ya utilizadas en el taller). Se puede aplicar aunque
+la migración 015 ya se haya ejecutado.
+
+FUNCIONAMIENTO
+- El cliente configura su figura en el cotizador original, elige fecha,
+  destino, 50% o 100%, introduce datos y adjunta fotos. No se le pide permiso
+  del taller para pedidos ordinarios. Se valida precio en el servidor, se
+  registra una sola vez y se abre su enlace de pago en el mismo dominio.
+- En ese enlace el cliente elige tarjeta (Mercado Pago) o Bre-B y confirma
+  monto y condiciones. El saldo sigue disponible cuando el taller lo habilita.
+- No se cobra al crear el pedido ni se simula una aprobación bancaria.
+- Solicitudes con precio no calculable, entrega rural/zona 4, fecha urgente
+  o no laborable, calendario posterior a 2027, más de 8 figuras o cobros
+  pausados permanecen para revisión. La fecha es una estimación desde el
+  pago confirmado, no una garantía de entrega de la transportadora.
+- El 5% de Mercado Pago se conserva como opción si confirmaste permiso
+  contractual; Bre-B no tiene recargo. No se cambian tus tarifas.
+- No se modifica ningún cliente, pedido o pago previo ni se borran registros.
+  La migración agrega una marca de registro automático; los nuevos pedidos
+  tienen estado por confirmar hasta verificar su pago.
+
+INSTALACIÓN ÚNICA
+1. Descarga y extrae este ZIP en C:\Users\User\aja-studio.
+2. Desde PowerShell en VS Code, copia el SQL completo (no la ruta):
+   Get-Content -Raw .\APLICAR_EN_SUPABASE_COMPRA_DIRECTA.sql | Set-Clipboard
+   En Supabase SQL Editor pega y ejecuta (Run). Debe aparecer Success.
+   No hay que volver a desplegar ninguna Edge Function ni cambiar el token.
+3. En VS Code:
+   npm run build
+   git add -- src/admin/LanzamientoPagos.jsx src/Cotizador.jsx src/SolicitudPublica.jsx src/SolicitudWebCheckout.jsx src/TiendaSolicitudWeb.jsx
+   git diff --cached --name-only
+   git commit -m "Compra directa desde el cotizador"
+   git -c credential.helper= -c credential.helper=manager push origin main
+   No incluyas datos privados, .env ni archivos de clientes. Si falla el
+   build o hay archivos inesperados preparados, detente antes del commit.
+4. Tras GitHub Actions en verde, entra a ajastudio.online/admin.html y Pagos.
+   Selecciona Mercado Pago y Bre-B; verifica la llave en tu banco y confirma
+   o quita el recargo del 5%. Pulsa Activar pagos de la tienda.
+   Pulsa Activar compra desde el cotizador (acepta el aviso de privacidad).
+   En este paso la protección Turnstile debe estar configurada:
+   Cloudflare Dashboard > Turnstile > Add widget > Managed > ajastudio.online.
+   En Supabase Edge Functions Secrets añade las dos claves:
+     AJA_TURNSTILE_SITE_KEY = Site Key
+     AJA_TURNSTILE_SECRET = Secret Key
+   No compartas la clave privada ni modifiques el DNS. Si sigue pendiente,
+   las invitaciones privadas sirven para comprar, pero el público no podrá
+   iniciar una compra automática. El cotizador mantiene salida a WhatsApp.
+
+VALIDACIÓN
+Pruebas locales: Vite, migraciones con base de datos temporal, muestra
+de cotizador móvil con APIs simuladas, pase a pago con ambos métodos,
+importe/recargo, permisos, idempotencia, fecha, cierre, registro y Sheets.
+La conexión real de Mercado Pago fue verificada anteriormente por la
+administradora; no se ha confirmado todavía una transacción en producción
+con esta versión. Vigila el primer pago y su notificación en el taller,
+no repitas un cobro realizado y concilia Bre-B con tu cuenta bancaria.

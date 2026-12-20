@@ -1,0 +1,39 @@
+AJÁ STUDIO · Activar pagos de la tienda
+Actualización puntual sobre la versión de lanzamiento final.
+No borra ni cambia clientes, pedidos, pagos ni fotos. No cambia credenciales.
+Solo modifica el botón de activación, la evidencia de pagos reales y la
+salida a WhatsApp del cotizador. No activa cobros por sí sola.
+
+1. Extrae el ZIP dentro de C:\Users\User\aja-studio, conservando las carpetas.
+2. Abre el contenido COMPLETO de:
+   supabase/migrations/20261220001500_aja_activar_cobros.sql
+   Pégalo en Supabase SQL Editor y Run. No pegues el nombre o ruta.
+3. En la terminal de ese proyecto:
+   npm run build
+   git add -- src/admin/LanzamientoPagos.jsx src/Cotizador.jsx src/SolicitudPublica.jsx
+   git diff --cached --name-only
+   git commit -m "Simplificar activacion de pagos"
+   git -c credential.helper= -c credential.helper=manager push origin main
+   Si no compila, no hagas el commit. Si ya tenías otros archivos preparados,
+   revisa los nombres antes de hacer el commit. No subas secretos.
+4. Espera que GitHub Actions termine y abre ajastudio.online/admin.html.
+   En Pagos selecciona los medios. Verifica llave bancaria si habilitas Bre-B.
+   Selecciona 0% si aún no confirmaste permiso para el recargo de 5%.
+   Pulsa Activar pagos de la tienda y acepta el aviso de dinero real.
+   No se exige pedido pequeño ni evidencia previa. Los controles de seguridad,
+   firma, importe, confirmación bancaria, permisos y conciliación se mantienen.
+5. En Pedidos abre el pedido, ve a Pagos reales del pedido y Generar enlace.
+   El cliente paga con su consentimiento y puede usar el mismo enlace para
+   el saldo cuando corresponda. Supervisa los primeros pagos en el taller
+   y en la cuenta real; si un pago ya se realizó, no lo repitas.
+   La verificación de conexión no es una prueba de una transacción real.
+
+La recepción pública desde el cotizador conserva la protección Turnstile.
+Si no está configurada, el cotizador puede mandar el resumen del encargo a
+WhatsApp para que lo confirmes y generes su enlace de pago. No se cobra
+hasta que el cliente tenga su pedido registrado. No hay cambios en Edge
+Functions ni se requiere otra función o credencial para esta actualización.
+
+Pruebas: compilación de Vite, PGlite con datos ficticios, interfaz con API
+simulada, evidencia de webhook y comprobante, monto y permisos.
+No se ha publicado ni cobrado dinero real desde esta actualización.

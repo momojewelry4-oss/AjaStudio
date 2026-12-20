@@ -775,3 +775,26 @@
 .envio-politica ul { margin: 8px 0 6px; padding-left: 18px; }
 .envio-politica li { margin-bottom: 5px; }
 .envio-politica p { margin: 8px 0 0; }
+
+/* Carrito compacto: opciones adicionales disponibles sin ocupar toda la pantalla. */
+.aj-site .carrito-panel{scroll-margin-top:100px}
+.carrito-plegable>summary{cursor:pointer;font-size:13px;font-weight:650;color:#733c43;padding:9px 0;overflow-wrap:anywhere}
+.carrito-plegable>summary:hover{text-decoration:underline}
+.carrito-item-resumen{align-items:baseline;gap:10px}
+.carrito-item-resumen strong{white-space:nowrap;color:#733c43}
+.carrito-item-detalles{margin-top:3px}
+.carrito-item-detalles[open]{padding-top:5px;border-top:1px solid #e8dcd3}
+.carrito-fecha{border:1px solid #e6d9ce;border-radius:12px;padding:3px 12px;margin:14px 0 0}
+.carrito-fecha summary small{display:block;font-weight:400;color:#806a65;margin:4px 0 0 14px}
+.carrito-fecha-estimada{font-size:12px;line-height:1.5;margin:9px 0;color:#806a65}
+#fecha-confirmar{scroll-margin-top:100px}
+.aj-encargo-especial{grid-column:1/-1;border:1px solid #dcc9be;border-radius:12px;padding:14px;background:#faf6ef}
+.aj-encargo-especial p{font-size:13px;margin:5px 0 9px;color:#806a65}
+.aj-encargo-especial a{color:#733c43;font-weight:700;text-decoration:underline;font-size:14px}
+.aj-site .cotizador-layout.checkout-activo{grid-template-columns:minmax(0,650px);justify-content:center}
+.aj-site .checkout-activo .cotizador-form{display:none}
+.aj-site .checkout-activo .carrito-panel{position:relative;top:auto}
+.cal-cabecera select{width:auto;max-width:75%;min-width:0;padding:6px;border:1px solid #e2d2c8;border-radius:7px;font:inherit;color:inherit;background:white}
+.envio-documento{display:grid;gap:9px;padding:12px;border:1px solid #e6d9ce;border-radius:12px;background:#faf6ef}
+.envio-documento>p{font-size:12px;color:#806a65;margin:0;line-height:1.5}
+.envio-documento .llavero-agregar{margin:0}

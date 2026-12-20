@@ -82,7 +82,7 @@ const LINEAS = [
     descripcion:
       'Creamos una figura inspirada en esa persona especial, o en una pareja. Elige entre las tallas S y M. Comparte tus fotografías y cuéntanos cómo quieres que la representemos. Puedes agregar tu mascotica en ambos casos, ya sea individual o parejitas.',
     etiqueta: 'QUÉ INCLUYE',
-    incluye: ['Desde 7.5 cm', 'Tallas S y M', 'Pintada a mano', 'Envío según destino', 'Entrega en 7 días hábiles'],
+    incluye: ['Desde 7.5 cm', 'Tallas S y M', 'Pintada a mano', 'Envío según destino', 'Producción: 8 días hábiles'],
     tipoCotizador: 'personas',
     boton: 'Quiero la mía ↗',
   },
@@ -113,7 +113,7 @@ const LINEAS = [
     descripcion:
       '¿Tienes una idea que no encaja en nuestras otras líneas? Cuéntanos qué imaginas y creemos algo especial.',
     etiqueta: 'CREA DESDE CERO',
-    incluye: ['Personajes especiales', 'Medidas a tu gusto', 'Envío según destino', 'Entrega en 9 a 11 días hábiles'],
+    incluye: ['Personajes especiales', 'Medidas a tu gusto', 'Envío según destino', 'Producción: 10 a 12 días hábiles'],
     tipoCotizador: 'personalizada',
     boton: 'Quiero la mía ↗',
   },
