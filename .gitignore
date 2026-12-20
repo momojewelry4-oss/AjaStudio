@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Credenciales del comercio: nunca deben publicarse
+.env
+.env.*
+!.env.example
+*.pem
+*.key

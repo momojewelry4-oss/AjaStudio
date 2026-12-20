@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react';
+import {solicitudPublica} from './solicitudWebApi';
 
 // ═════════════════════════════════════════════════════════════
 // ✏️ CONFIGURACIÓN DEL CALENDARIO  ←←← CAMBIA AQUÍ (si hace falta)
 // ─────────────────────────────────────────────────────────────
-// URL_DIAS_BLOQUEADOS: dirección de tu Apps Script (la misma que
-//   usa el cotizador para guardar pedidos). De ahí la página lee la
-//   pestaña "Bloqueados" de tu hoja de Google. Si la dejas vacía ('')
-//   el calendario funciona igual, solo que sin días bloqueados.
-//
-// TRABAJA_SABADOS: pon true si los sábados cuentan como día de trabajo.
-// ═════════════════════════════════════════════════════════════
-export const URL_DIAS_BLOQUEADOS =
-  'https://script.google.com/macros/s/AKfycbyUgCgpTFQCg6hOeSTioFLHsIbyYtfKmt6zcz5-IUoGQtp03_aHv-gs3z0rePdkuBnUdA/exec';
+// Los días bloqueados vienen de Supabase a través de la función de solicitudes.
+// No se consulta la hoja histórica desde el navegador.
 export const TRABAJA_SABADOS = false;
 // ═════════════════════════════════════════════════════════════
 
@@ -108,16 +102,15 @@ export function ultimoDiaDePago(elegida, dias, bloqueados) {
 const FORMATO_CLAVE = /^\d{4}-\d{2}-\d{2}$/;
 
 // Carga los días bloqueados al abrir la página
-export function useDiasBloqueados() {
+export function useDiasBloqueados(prueba=false) {
   const [bloqueados, setBloqueados] = useState(() => new Set());
 
   useEffect(() => {
-    if (import.meta.env.VITE_DEMO === 'true' || !URL_DIAS_BLOQUEADOS) return undefined;
+    if (prueba || import.meta.env.VITE_DEMO === 'true') return undefined;
 
     let cancelado = false;
 
-    fetch(URL_DIAS_BLOQUEADOS)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('sin datos'))))
+    solicitudPublica('calendario')
       .then((datos) => {
         const lista = Array.isArray(datos.bloqueados) ? datos.bloqueados : [];
         if (!cancelado) {
@@ -131,7 +124,7 @@ export function useDiasBloqueados() {
     return () => {
       cancelado = true;
     };
-  }, []);
+  }, [prueba]);
 
   return bloqueados;
 }

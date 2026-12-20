@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { imagenUrl } from './imagenes';
+import {CHECKOUT_PRUEBA} from './checkoutPrueba.js';
+import CheckoutPrueba from './CheckoutPrueba.jsx';
+import SolicitudWebCheckout from './SolicitudWebCheckout.jsx';
+import SolicitudPublica from './SolicitudPublica.jsx';
+import {SOLICITUD_WEB} from './solicitudWebApi.js';
 import { tieneCarritoGuardado, leerCarrito, guardarCarrito, borrarCarrito } from './carritoLocal';
 import './Cotizador.css';
 import './Pasos.css';
@@ -30,6 +35,7 @@ import {
 //   (no importa si la escribe en mayúsculas o minúsculas).
 // PORCENTAJE_DESCUENTO: el % que se descuenta del total.
 // ═════════════════════════════════════════════════════════════
+const MODO_PRIVADO=CHECKOUT_PRUEBA||SOLICITUD_WEB;
 const MODO_DEMO = import.meta.env.VITE_DEMO === 'true';
 const ETAPAS = ['Tu figura', 'Acabados', 'Accesorios', 'Tu historia'];
 const CODIGO_DESCUENTO = 'AJA10';
@@ -307,45 +313,10 @@ function proximoDiaHabil(fecha, bloqueados) {
 // LLAVE_BREB: llave donde reciben los pagos.
 // ─────────────────────────────────────────────
 const WHATSAPP = '573202651103';
-const CLOUDINARY_CLOUD = 'h1zf8njp';
-const CLOUDINARY_PRESET = 'wfapi1pq';
-const SHEETS_URL =
-  'https://script.google.com/macros/s/AKfycbyUgCgpTFQCg6hOeSTioFLHsIbyYtfKmt6zcz5-IUoGQtp03_aHv-gs3z0rePdkuBnUdA/exec';
-const LLAVE_BREB = '@ajastudio';
-
-// Sube un archivo (foto o comprobante) a Cloudinary y devuelve el enlace
-async function subirFoto(archivo, carpeta = 'aja-pedidos') {
-  const form = new FormData();
-  form.append('file', archivo);
-  form.append('upload_preset', CLOUDINARY_PRESET);
-  form.append('folder', carpeta);
-
-  const respuesta = await fetch(
-    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`,
-    { method: 'POST', body: form }
-  );
-
-  if (!respuesta.ok) throw new Error('No se pudo subir el archivo');
-
-  const datos = await respuesta.json();
-  return datos.secure_url;
-}
-
-// Guarda el pedido en Google Sheets (si falla, WhatsApp igual funciona)
-async function guardarPedido(datos) {
-  if (!SHEETS_URL.startsWith('https://')) return;
-
-  try {
-    await fetch(SHEETS_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(datos),
-    });
-  } catch {
-    // No bloqueamos el pedido por WhatsApp
-  }
-}
+// El flujo heredado queda únicamente en la demostración sin datos reales.
+const LLAVE_BREB = 'LLAVE-DEMO';
+async function subirFoto(){throw Error('Utiliza la solicitud privada del taller');}
+async function guardarPedido(){throw Error('Utiliza la solicitud privada del taller');}
 
 let contadorLlaveros = 0;
 
@@ -448,8 +419,8 @@ function Cotizador({
   // CARRITO Y MENSAJES
   const [carrito, setCarrito] = useState([]);
   const [etapa, setEtapa] = useState(0);
-  const [guardarLocal, setGuardarLocal] = useState(tieneCarritoGuardado);
-  const [carritoListo, setCarritoListo] = useState(!tieneCarritoGuardado());
+  const [guardarLocal, setGuardarLocal] = useState(()=>!MODO_PRIVADO&&tieneCarritoGuardado());
+  const [carritoListo, setCarritoListo] = useState(()=>MODO_PRIVADO||!tieneCarritoGuardado());
   const [notaGuardado, setNotaGuardado] = useState('');
   const [mensaje, setMensaje] = useState('');
 
@@ -461,7 +432,7 @@ function Cotizador({
   // FECHA EN LA QUE EL CLIENTE NECESITA EL PEDIDO (opcional)
   // y días bloqueados que se leen de tu hoja de Google Sheets
   const [fechaEntrega, setFechaEntrega] = useState('');
-  const bloqueados = useDiasBloqueados();
+  const bloqueados = useDiasBloqueados(MODO_PRIVADO);
 
   // CASILLA: "Estoy consciente de la fecha de entrega" (obligatoria)
   const [aceptaFecha, setAceptaFecha] = useState(false);
@@ -482,7 +453,7 @@ function Cotizador({
 
   useEffect(() => {
     let activo = true;
-    if (!tieneCarritoGuardado()) return undefined;
+    if (MODO_PRIVADO || !tieneCarritoGuardado()) return undefined;
     leerCarrito(FIRMA_CARRITO).then(productos => {
       if (!activo) return;
       setCarrito(productos);
@@ -494,7 +465,7 @@ function Cotizador({
   }, []);
 
   useEffect(() => {
-    if (!carritoListo || MODO_DEMO) return;
+    if (!carritoListo || MODO_DEMO || MODO_PRIVADO) return;
     if (guardarLocal && carrito.length && paso !== 'listo') {
       guardarCarrito(carrito, FIRMA_CARRITO)
         .then(() => setNotaGuardado('Guardado en este dispositivo.'))
@@ -692,7 +663,8 @@ function Cotizador({
       }
     }
     if (n === 3) {
-      if (!fotos.length) return 'Agrega al menos una fotografía de referencia para continuar.';
+      if (SOLICITUD_WEB && fotos.length>4) return 'Adjunta máximo cuatro fotos por figura.';
+      if (!CHECKOUT_PRUEBA && !fotos.length) return 'Agrega al menos una fotografía de referencia para continuar.';
       if (esRegalo && !regaloPara.trim()) return 'Escribe el nombre de la persona que recibirá el regalo.';
       if (esRegalo && !regaloMensaje.trim()) return 'Escribe el mensaje especial del regalo.';
     }
@@ -710,7 +682,7 @@ function Cotizador({
 
   function agregarAlCarrito() {
     setMensaje('');
-    if (enviando || !carritoListo) return;
+    if (enviando || !carritoListo || ((SOLICITUD_WEB||paso==='solicitud_publica')&&paso!=='carrito')) return;
     if (paso === 'listo') {
       setMensaje('Tu pedido ya fue enviado. Pulsa "Hacer otro pedido" para empezar uno nuevo.');
       return;
@@ -727,6 +699,7 @@ function Cotizador({
       nombreTipo: nombreTipo[tipo],
       subcategoria: tipo === 'personalizada' ? null : subcategoria,
 
+      medidaCm: tipo === 'personas' || medidaLibre ? cm : MASCOTAS_FIJAS[subcategoria].cm,
       // Medida final de la figura
       medida:
         tipo === 'personas'
@@ -792,7 +765,7 @@ function Cotizador({
 
   // ELIMINAR PRODUCTO
   function eliminarDelCarrito(id) {
-    if (enviando || paso === 'listo') return;
+    if (enviando || paso === 'listo' || ((SOLICITUD_WEB||paso==='solicitud_publica')&&paso!=='carrito')) return;
     setCarrito((actual) => actual.filter((producto) => producto.id !== id));
     setComprobante(null);
     setPaso('carrito');
@@ -931,7 +904,7 @@ function Cotizador({
 
     setErrorFecha('');
     setEstadoEnvio('');
-    setPaso('pago');
+    setPaso(SOLICITUD_WEB?'solicitud_web':CHECKOUT_PRUEBA?'checkout_prueba':MODO_DEMO?'pago':'solicitud_publica');
   }
 
   async function copiarLlave() {
@@ -1118,6 +1091,7 @@ function Cotizador({
   // ENVIAR PEDIDO: sube comprobante y fotos, guarda todo en
   // Google Sheets y deja listo el botón para completar en WhatsApp
   async function enviarPedido() {
+    if (MODO_PRIVADO || !MODO_DEMO) return;
     if (enviando) return;
     setEstadoEnvio('');
 
@@ -1839,7 +1813,7 @@ function Cotizador({
             </div>
           </div>
 
-          <label className="campo-completo">
+          {CHECKOUT_PRUEBA?<p className="pedido-estado">Prueba de precios: no adjuntes fotos reales. La referencia se omitirá en esta simulación.</p>:<label className="campo-completo">
             Fotografías de referencia *
 
             <input
@@ -1858,7 +1832,7 @@ function Cotizador({
                 ? 'Obligatorio: agrega al menos una. Incluye también la foto de tu mascotica. Puedes seleccionar varias.'
                 : 'Obligatorio: agrega al menos una. Puedes seleccionar varias.'}
             </small>
-          </label>
+          </label>}
 
           {fotos.length > 0 && <div className="aj-photo-preview">
             {fotos.map((foto,i)=><FotoReferencia key={foto.name+'-'+i} foto={foto} onQuitar={()=>setFotos(a=>a.filter((_,j)=>i!==j))}/>)}
@@ -1992,7 +1966,7 @@ function Cotizador({
           <div className="aj-wizard-actions">
             {etapa>0 && <button type="button" className="aj-outline" onClick={()=>moverEtapa(etapa-1)}>← Anterior</button>}
             {etapa<3 ? <button type="button" className="aj-primary" onClick={()=>moverEtapa(etapa+1)}>Continuar a {ETAPAS[etapa+1].toLowerCase()} →</button>
-              : <button type="button" className="aj-primary" onClick={agregarAlCarrito} disabled={enviando||paso==='listo'||!carritoListo}>Agregar al carrito +</button>}
+              : <button type="button" className="aj-primary" onClick={agregarAlCarrito} disabled={enviando||paso==='listo'||!carritoListo||((SOLICITUD_WEB||paso==='solicitud_publica')&&paso!=='carrito')}>Agregar al carrito +</button>}
           </div>
         </div>
 
@@ -2003,7 +1977,7 @@ function Cotizador({
 
           <h3>Mi carrito <span>({carrito.length})</span></h3>
           {!carritoListo && <p role="status">Recuperando carrito guardado…</p>}
-          {carrito.length>0 && paso==='carrito' && !MODO_DEMO && <div className="aj-saved-cart">
+          {carrito.length>0 && paso==='carrito' && !MODO_DEMO && !MODO_PRIVADO && <div className="aj-saved-cart">
             <label><input type="checkbox" checked={guardarLocal} onChange={e=>{setGuardarLocal(e.target.checked);setNotaGuardado(''); if(!e.target.checked)borrarCarrito().catch(()=>{});}}/><span>Guardar carrito en este dispositivo por 7 días (incluye tus fotos). No se guardan datos de envío ni comprobantes.</span></label>
             {notaGuardado&&<small role="status">{notaGuardado}</small>}
           </div>}
@@ -2028,7 +2002,7 @@ function Cotizador({
                       <button
                         type="button"
                         onClick={() => eliminarDelCarrito(producto.id)}
-                        disabled={enviando}
+                        disabled={enviando||((SOLICITUD_WEB||paso==='solicitud_publica')&&paso!=='carrito')}
                         aria-label="Eliminar producto"
                       >
                         Quitar
@@ -2130,6 +2104,7 @@ function Cotizador({
                 onElegir={setFechaEntrega}
               />
 
+              {MODO_PRIVADO&&<p className="flujo-nota">Calendario orientativo: la fecha está sujeta a confirmación del taller.</p>}
               {/* CASILLA OBLIGATORIA: conciencia de la fecha de entrega */}
               <label className="incluye-base">
                 <input
@@ -2144,7 +2119,7 @@ function Cotizador({
                 <div>
                   <strong>Estoy consciente de la fecha de entrega *</strong>
                   <p>
-                    {esTentativa && fechaSegura
+                    {SOLICITUD_WEB ? 'Entiendo que la fecha es orientativa y debe confirmarla el taller.' : esTentativa && fechaSegura
                       ? `Entiendo que mi fecha es tentativa y que la fecha segura de entrega es el ${textoFecha(fechaSegura)}.`
                       : fechaFinal
                         ? `Entiendo que mi pedido estará listo para el ${textoFecha(deClave(fechaFinal))}.`
@@ -2339,7 +2314,7 @@ function Cotizador({
                   </div>
 
                   <p>
-                    El anticipo no es reembolsable. El otro 50 % se paga
+                    Si eliges anticipo, el otro 50 % se paga
                     cuando tu pedido esté listo. El envío está incluido en el total mostrado.
                     Si modificas el pedido después de pagar, confirma el nuevo anticipo con nosotros.
                   </p>
@@ -2352,7 +2327,7 @@ function Cotizador({
           {carrito.length > 0 && (
             <div className="flujo-pedido">
 
-              {paso !== 'carrito' && (
+              {paso !== 'carrito' && MODO_DEMO && !MODO_PRIVADO && (
                 <ol className="flujo-pasos">
                   {['Pago', 'Envío', 'WhatsApp'].map((nombre, i) => (
                     <li
@@ -2380,13 +2355,17 @@ function Cotizador({
                   </button>
 
                   <p className="flujo-nota">
-                    Confirma el destino, realiza el pago del anticipo y completa tus datos de envío.
+                    {SOLICITUD_WEB?'Confirma tu destino y envía la solicitud al taller sin cobrar todavía.':CHECKOUT_PRUEBA?'Confirma el destino y verifica el precio antes de simular un pago.':'Confirma el destino y envía tu solicitud al taller. Todavía no se realizará ningún cobro.'}
                   </p>
                 </>
               )}
 
+              {paso==='solicitud_publica' && <SolicitudPublica carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} fecha={fechaFinal} onBack={()=>setPaso('carrito')} onCompleted={()=>{setGuardarLocal(false);borrarCarrito().catch(()=>{})}}/>}
+              {SOLICITUD_WEB && paso==='solicitud_web' && <SolicitudWebCheckout carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} fecha={fechaFinal} onBack={()=>setPaso('carrito')}/>}
+              {CHECKOUT_PRUEBA && paso==='checkout_prueba' && <CheckoutPrueba carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} onBack={()=>setPaso('carrito')}/>}
+
               {/* PASO 1: PAGO */}
-              {paso === 'pago' && (
+              {MODO_DEMO && !MODO_PRIVADO && paso === 'pago' && (
                 <>
                   <h4>Paga tu anticipo</h4>
 
@@ -2468,7 +2447,7 @@ function Cotizador({
               )}
 
               {/* PASO 2: DATOS DE ENVÍO */}
-              {paso === 'envio' && (
+              {MODO_DEMO && !MODO_PRIVADO && paso === 'envio' && (
                 <>
                   <h4>Datos de envío</h4>
 
@@ -2614,7 +2593,7 @@ function Cotizador({
               )}
 
               {/* PASO 3: COMPLETAR EN WHATSAPP */}
-              {paso === 'listo' && (
+              {MODO_DEMO && !MODO_PRIVADO && paso === 'listo' && (
                 <div className="flujo-listo">
                   <span className="flujo-check">✓</span>
 
