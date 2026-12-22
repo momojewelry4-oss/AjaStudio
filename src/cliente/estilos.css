@@ -7,7 +7,7 @@
 .aja-estilos-opcion.elegida{border-color:#733c43;box-shadow:0 0 0 1px #733c43;background:#f5eae4}
 .aja-estilos-opcion:focus-within{outline:2px solid #733c43;outline-offset:2px}
 .aja-estilos-opcion input{position:absolute;z-index:1;top:8px;right:6px;margin:0;width:15px;height:15px;accent-color:#733c43}
-.aja-estilos-foto{width:100%;aspect-ratio:637/720;background-image:url('/images/estilos-cumbia-lulo-cocoa.webp');background-size:300% 100%;background-repeat:no-repeat;border-radius:7px;background-color:white}
+.aja-estilos-foto{width:100%;aspect-ratio:637/720;background-image:var(--aja-lamina);background-size:300% 100%;background-repeat:no-repeat;border-radius:7px;background-color:white}
 .aja-estilos-ref:disabled .aja-estilos-opcion{cursor:default}
 .aja-estilos-save{margin-top:13px}
 .aja-estilos-guardado{font-size:13px;color:#3f653d;font-weight:650;margin:12px 0 0}

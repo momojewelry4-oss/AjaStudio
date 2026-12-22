@@ -45,7 +45,7 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
  const locked=useRef(false);
  const opciones=carrito.map(p=>({tipo:p.tipo,subcategoria:p.subcategoria,medida_cm:p.medidaCm,cantidad:p.cantidad,mascota:p.conMascota,accesorios:p.llaveros.length,figura_llavero:p.figuraLlavero,base:p.base,sellado:p.sellado}));
  const params=JSON.stringify({opciones,municipio:envio.codigoMunicipio,area:envio.areaEntrega,codigo:descuento});
- const directo=!porCotizar&&!fechaTentativa&&quote?.area==='urbana'&&Number(quote?.zona)!==4&&carrito.reduce((n,p)=>n+p.cantidad*(p.tipo==='personas'&&p.subcategoria==='Parejitas'?2:1),0)<=8;
+ const directo=!porCotizar&&quote?.area==='urbana'&&Number(quote?.zona)!==4&&carrito.reduce((n,p)=>n+p.cantidad*(p.tipo==='personas'&&p.subcategoria==='Parejitas'?2:1),0)<=8;
  const fotos=carrito.reduce((n,p)=>n+p.fotos.length,0);
  const valid=carrito.length<=8&&fotos<=8&&carrito.reduce((n,p)=>n+p.llaveros.length,0)<=24&&carrito.every(p=>p.fotos.length>=1&&p.fotos.length<=4);
  useEffect(()=>{let active=true;setBusy(true);setError('');solicitudWeb('cotizar',JSON.parse(params)).then(d=>{if(active)setQuote(d.cotizacion)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setBusy(false)});return()=>{active=false}},[params]);
@@ -77,10 +77,11 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
   finally{locked.current=false;setBusy(false);setProgreso('')}
  }
  if(done)return <SolicitudRecibida data={done}/>;
- return <div className="aj-checkout-test"><h4>Confirma los datos de tu encargo</h4><p className="flujo-nota">Completa tus datos y continúa al pago. El precio se comprueba antes de registrar el pedido; si hay una fecha urgente, entrega rural, cantidad especial o precio por confirmar, te solicitaremos confirmación sin cobrar.</p>
+ return <div className="aj-checkout-test"><h4>Confirma los datos de tu encargo</h4><p className="flujo-nota">Completa tus datos y continúa al pago. El precio se comprueba antes de registrar el pedido; si hay entrega rural, cantidad especial o precio por confirmar, te solicitaremos confirmación sin cobrar.</p>
  {quote&&<div className="carrito-resumen"><p>Productos: {dinero(quote.subtotal_cop)}</p>{quote.descuento_cop>0&&<p>Descuento: −{dinero(quote.descuento_cop)}</p>}<p>Envío · Zona {quote.zona}: {quote.envio_cop?dinero(quote.envio_cop):'Gratis'}</p><div className="carrito-total-final"><span>Total verificado</span><strong>{dinero(quote.total_cop)}</strong></div><small>{quote.municipio}, {quote.departamento}</small></div>}
  {!valid&&<p role="alert">Para tu pedido, adjunta entre una y cuatro fotos por figura y máximo ocho fotos y 24 accesorios por pedido. Solo JPG, PNG o WebP.</p>}
- {quote&&!directo&&<p className="pedido-estado">Los pedidos con fecha urgente, entrega rural o más de ocho figuras necesitan revisión. No se pedirá pago hasta confirmar.</p>}
+ {fechaTentativa&&<p role="status" className="pedido-estado">Intentaremos tenerlo para la fecha que elegiste. Si no alcanzamos, se mantiene la fecha estimada de preparación. El envío toma tiempo adicional.</p>}
+ {quote&&!directo&&<p className="pedido-estado">Los pedidos con entrega rural o más de ocho figuras necesitan revisión. No se pedirá pago hasta confirmar.</p>}
  <InformacionComercial consultar/>
  <form onSubmit={enviar} className="envio-form">
   <fieldset disabled={busy||started} style={{display:'grid',gap:10,border:'1px solid #ddd0c8',borderRadius:10,padding:12}}>

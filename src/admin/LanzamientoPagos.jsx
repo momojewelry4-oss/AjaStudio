@@ -53,7 +53,7 @@ export default function LanzamientoPagos(){
  <button className="t-outline" type="button" disabled={busy} onClick={()=>run(()=>load())}>Actualizar verificación</button>
  </fieldset>
  <fieldset className="t-form" style={{border:'1px solid #dbcac1',padding:14,borderRadius:10}}><legend>Compra desde el cotizador</legend>
- <p className="t-note">Los clientes cotizan, registran sus datos y pasan directamente a pagar. Revisión solo para precios por cotizar, fechas urgentes, entregas rurales o más de ocho figuras. La protección contra bots evita solicitudes abusivas (máximo 20 nuevos enlaces al día).</p>
+ <p className="t-note">Los clientes cotizan, registran sus datos y pasan directamente a pagar. Revisión solo para precios por cotizar, entregas rurales o más de ocho figuras. La protección contra bots evita solicitudes abusivas (máximo 20 nuevos enlaces al día).</p>
  <label><input type="checkbox" checked={privacidad} onChange={e=>setPrivacidad(e.target.checked)}/> Revisé y publiqué el aviso completo de tratamiento de datos, información del responsable, precios y condiciones de compra, entrega y devolución que correspondan.</label>
  {!estado?.turnstile_listo&&<p className="t-note">Falta configurar la protección contra bots (Turnstile). Mientras tanto, recibe pedidos por WhatsApp y comparte sus enlaces privados de pago.</p>}
  <button className="t-primary" type="button" disabled={busy||!estado?.info_comercial||!estado?.turnstile_listo||!privacidad} onClick={()=>publicar(true)}>Activar compra desde el cotizador</button>

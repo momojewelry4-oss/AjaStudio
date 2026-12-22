@@ -2136,7 +2136,7 @@ function Cotizador({
                 <div>
                   <strong>Acepto el plazo estimado de preparación *</strong>
                   <p>
-                    {!MODO_DEMO&&!CHECKOUT_PRUEBA ? 'Desde el pago confirmado; el transporte toma tiempo adicional. Las fechas urgentes o especiales requieren revisión.' : esTentativa && fechaSegura
+                    {!MODO_DEMO&&!CHECKOUT_PRUEBA ? (esTentativa && fechaSegura ? `Intentaremos llegar a la fecha que pediste. Si no es posible, se mantiene la preparación estimada para el ${textoFecha(fechaSegura)}. El plazo cuenta desde el pago confirmado y el transporte toma tiempo adicional.` : 'La preparación se estima desde el pago confirmado. El transporte toma tiempo adicional.') : esTentativa && fechaSegura
                       ? `Entiendo que mi fecha es tentativa y que la fecha segura de entrega es el ${textoFecha(fechaSegura)}.`
                       : fechaFinal
                         ? `Entiendo que mi pedido estará listo para el ${textoFecha(deClave(fechaFinal))}.`

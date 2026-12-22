@@ -1,3 +1,4 @@
+import Papeleria from '../Papeleria';
 import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PROYECTO_URL,CLAVE_PUBLICABLE} from '../admin/config';
@@ -61,14 +62,14 @@ function App(){
    {a.checkout_url&&<a className="pay-button" href={a.checkout_url} target="_blank" rel="noopener noreferrer">Ir a Mercado Pago</a>}
    {a.reintentar&&<button className="pay-button" disabled={busy} onClick={()=>{if(window.confirm('¿Confirmas el importe y las condiciones del cobro ya iniciado?'))run('pagar',{medio:a.medio,finalidad:a.finalidad,total_cobro_cop:a.total_cobro_cop,condiciones_confirmadas:true})}}>Recuperar enlace del cobro iniciado</button>}
    {a.medio==='breb'&&a.estado==='creado'&&<>{a.breb_llave&&<div className="pay-copy"><p>Transfiere exactamente {money(a.total_cobro_cop)} a esta llave.</p><code>{a.breb_llave}</code><p>Titular: {a.breb_titular}</p></div>}<div className="pay-proof"><label>Si ya transferiste, adjunta el comprobante<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><button className="pay-button" disabled={!file||busy} onClick={()=>run('subir_breb',{},true)}>Enviar comprobante</button></div></>}
-   {a.medio==='breb'&&a.estado==='pendiente'&&<p className="pay-warning">Comprobante recibido. El taller verificará el ingreso bancario antes de confirmar el pago.</p>}
+   {a.medio==='breb'&&a.estado==='pendiente'&&<p className="pay-warning">Comprobante recibido. Ya puedes personalizar la papelería. El taller verificará el ingreso antes de habilitar la selección de estilo para personitas.</p>}
    </section>}
   </>}
   {error&&<p role="alert" className="pay-warning">{error}</p>}
   <button className="pay-secondary" disabled={busy} onClick={()=>run('estado')}>{busy?'Consultando…':'Actualizar pedido'}</button>
   {data?.intentos?.some(i=>i.medio==='mercadopago')&&<button className="pay-secondary" disabled={busy} onClick={()=>run('verificar')}>Consultar resultado en Mercado Pago</button>}
  </section>
- {data&&!data.esperando_registro&&<><EstilosPedido token={token} revision={data}/>{data.estado!=='cancelada'&&<section className="pay-card pay-followup"><CodigoPedido token={token}/></section>}<section className="pay-card pay-followup"><SeguimientoPedido estado={data.estado} saldo={data.saldo_cop} token={token} revision={data}/></section></>}
+ {data&&!data.esperando_registro&&<><EstilosPedido token={token} revision={data}/>{data.estado!=='cancelada'&&<section className="pay-card pay-followup"><CodigoPedido token={token}/></section>} {data.estado!=='cancelada'&&(data.pagado_cop>0||(a?.medio==='breb'&&a.estado==='pendiente'))&&<Papeleria referencia={data.referencia} token={token}/>}<section className="pay-card pay-followup"><SeguimientoPedido estado={data.estado} saldo={data.saldo_cop} token={token} revision={data}/></section></>}
  <a className="cliente-retorno" href="/mi-pedido.html">Consultar un pedido con su código</a><p className="pay-foot">Ajá Studio · Este enlace es privado. No lo compartas públicamente.</p></main>
 }
 createRoot(document.getElementById('root')).render(<App/>);

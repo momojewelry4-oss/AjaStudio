@@ -2,14 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import {seguimiento} from './api';
 import './estilos.css';
 
-const estilos=[
- {id:'cumbia',nombre:'Cumbia',pos:'0%'},
- {id:'lulo',nombre:'Lulo',pos:'50%'},
- {id:'cocoa',nombre:'Cocoa',pos:'100%'},
-];
 const titulo=p=>p.linea==='personalizada'?'Creación personalizada':p.tipo||'Figura individual';
 
-function Referencia({producto,editable,guardar,ocupado}){
+function Referencia({estilos,producto,editable,guardar,ocupado}){
  const confirmado=estilos.find(e=>e.id===producto.estilo_artistico);
  const [elegido,setElegido]=useState('');
  useEffect(()=>setElegido(producto.estilo_artistico||''),[producto.estilo_artistico]);
@@ -63,12 +58,13 @@ export default function EstilosPedido({token,revision}){
  }
  if(!info&&!error)return null;
  if(info?.estado==='no_aplica')return null;
+ const estilos=info?.estilos||[];
  const porElegir=info?.estado==='disponible'&&info.editable&&info.productos.some(p=>!estilos.some(e=>e.id===p.estilo_artistico));
- return <section className="pay-card pay-followup aja-estilos">
+ return <section className="pay-card pay-followup aja-estilos" style={info?.lamina?{"--aja-lamina":"url("+info.lamina+")"}:{}}>
   <h2 className="pay-section-title">{info?.estado==='disponible'&&!porElegir?'Estilo de tu creación':'Elige el estilo de tu creación'}</h2>
-  {info?.estado==='pendiente_pago'?<p className="pay-small">Cuando confirmemos tu primer pago, podrás escoger entre Cumbia, Lulo y Cocoa.</p>:info?.estado==='disponible'&&<>
+  {info?.estado==='pendiente_pago'?<p className="pay-small">Podrás ver los tres estilos cuando confirmemos al menos el 50 % del total de tu pedido.</p>:info?.estado==='disponible'&&<>
    {porElegir&&<p className="pay-small">¿Cómo quieres que se vea tu mini? Elige tu estilo favorito para cada referencia.</p>}
-   {info.productos.map(p=><Referencia key={p.id} producto={p} editable={info.editable} guardar={guardar} ocupado={ocupado}/>)}
+   {info.productos.map(p=><Referencia estilos={estilos} key={p.id} producto={p} editable={info.editable} guardar={guardar} ocupado={ocupado}/>)}
    <p className="aja-estilos-nota">Imágenes de referencia. Tu figura conservará tus rasgos y detalles personalizados.</p>
   </>}
   {error&&<p role="alert" className="pay-warning">{error}</p>}

@@ -1,0 +1,57 @@
+export function preguntas(m){
+ const pet=m.tipo==='peludito',h=m.memoria;
+ const qs=[
+ ['nombre',pet?'Nombre del peludito':'Nombre de la persona',20,pet?'Mila':'Ana','Nombre'],
+ ['apodo',h?'¿Cómo le decías de cariño?':'¿Cómo le dicen de cariño?',20,pet?'Mili':'Ani','Apodo'],
+ ['personalidad',h?'¿Cómo era? Usa tres palabras.':'¿Cómo es? Usa tres palabras.',36,pet?'Curiosa, fiel, dormilona':'Alegre, tenaz, creativa','Personalidad en tres palabras'],
+ ['oficio',pet?(h?'¿Qué trabajo le habrías dado?':'Si tuviera trabajo, ¿cuál sería?'):(h?'¿Qué talento tenía?':'¿Cuál es su talento o superpoder?'),31,pet?'Vigilante de ventanas':'Hacer café sin medir',''+(pet?'Oficio del peludito':'Talento o superpoder')],
+ ['rasgo',pet?(h?'¿Qué mancha, gesto o maña recuerdas?':'¿Qué mancha, gesto o maña lo delata?'):(h?'¿Qué gesto o detalle recuerdas?':'¿Qué gesto o detalle lo hace inconfundible?'),32,pet?'Una orejita doblada':'Su sonrisa de medio lado',pet?'Manchita, gesto o maña':'Rasgo inconfundible']
+ ];
+ if(h)qs.push(['lugar','¿Cuál era su lugar favorito?',27,'El balcón al sol','Lugar favorito'],['gusto','¿Qué le encantaba hacer?',30,pet?'Dormir sobre mis zapatos':'Bailar salsa','Lo que más le gustaba'],['dedicatoria','Unas palabras para su tarjeta',34,'Siempre en mi corazón','Palabras para ti']);
+ else if(pet)qs.push(['humano','¿Quién es su humano favorito?',22,'Ana y Luis','Humano favorito']);
+ else qs.push(['gusto','¿Cuál es su plan favorito?',30,'Tomar café los domingos','Plan favorito']);
+ return qs;
+}
+export function compartidas(d){
+ const p=d.miembros.filter(m=>m.tipo==='persona').length;
+ if(d.miembros.length<2)return [];
+ const h=d.homenaje;
+ if(d.grupo==='Pareja')return [
+ ['desde','¿Cuándo empezó su historia?',18,'Marzo de 2021','Desde'],
+ ['lugarComun','¿Dónde se conocieron?',27,'En la universidad','Donde empezó todo'],
+ ['cancion','Una canción que los una',32,'La tierra del olvido','Nuestra canción'],
+ ['plan',h?'¿Qué disfrutaban hacer juntos?':'¿Cuál es su plan favorito juntos?',33,'Helado en el parque','Nuestro plan']];
+ const qs=[];
+ if(d.grupo==='Familia')qs.push(['apellido','Apellido o apellidos de la familia',30,'Gómez Ríos','Apellidos de la familia']);
+ qs.push(['lugarComun',h?'¿Qué lugar compartían?':'Un lugar especial para ustedes',30,p?'La finca de la abuela':'El sofá','Nuestro lugar'],
+ ['plan',h?'¿Qué les gustaba hacer juntos?':d.grupo==='Amistades'?'¿Qué plan disfrutan juntos?':'¿Qué acostumbran hacer juntos?',33,p?'Desayunar los domingos':'Tomar el sol juntos','Nuestra costumbre']);
+ return qs;
+}
+const texto=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n&&!/[\u0000-\u001f]/.test(s)?s.trim():null;
+function respuestas(obj,qs){
+ const out={};
+ for(const [k,,n] of qs){
+  const val=texto(obj[k],n);
+  if(!val)return null;
+  if(k==='personalidad'&&val.split(/[\s,;·]+/u).filter(x=>/\p{L}/u.test(x)).length!==3)return null;
+  out[k]=val;
+ }
+ return out;
+}
+export function normalizar(d){
+ if(d?.omitir===true)return {omitir:true};
+ if(typeof d?.homenaje!=='boolean'||!Array.isArray(d.miembros)||!d.miembros.length||d.miembros.length>60)return null;
+ const miembros=[];
+ for(const m of d.miembros){
+  if(!['persona','peludito'].includes(m?.tipo)||typeof m.memoria!=='boolean')return null;
+  const values=respuestas(m,preguntas(m));
+  if(!values)return null;
+  miembros.push({tipo:m.tipo,memoria:m.memoria,...values});
+ }
+ if(d.homenaje!==miembros.some(m=>m.memoria))return null;
+ const p=miembros.filter(m=>m.tipo==='persona').length;
+ const grupo=p<2?'':d.grupo;
+ if(p>=2&&!['Familia','Amistades','Grupo',...(p===2&&miembros.length===2?['Pareja']:[])].includes(grupo))return null;
+ const extra=respuestas(d,compartidas({miembros,grupo,homenaje:d.homenaje}));
+ return extra?{homenaje:d.homenaje,miembros,grupo,...extra}:null;
+}
