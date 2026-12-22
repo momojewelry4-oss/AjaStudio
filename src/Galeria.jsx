@@ -25,7 +25,7 @@ function Transformaciones({ onAbrir, onCrear }) {
   return <div className="aj-transform" id="transformaciones">
     <div className="aj-section-head aj-transform-head">
       <div><span className="aj-kicker">De una foto a tu mini</span><h2>El parecido está <em>en los detalles.</em></h2></div>
-      <p>Mira a cada peludito y descubre cómo se convirtió en una miniatura hecha a mano.</p>
+      <p>Descubre cómo las personas y los peluditos que más queremos se convierten en miniaturas hechas a mano.</p>
     </div>
     <div className="aj-transform-selector" role="group" aria-label="Elegir una transformación">
       {casos.map(p => <button type="button" key={p.id} aria-pressed={p.id===casoId} onClick={()=>setCasoId(p.id)}>{p.titulo}</button>)}

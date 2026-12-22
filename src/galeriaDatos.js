@@ -77,9 +77,10 @@ export const PIEZAS = [
   },
   {
     "id": "perrito-orejas",
-    "titulo": "Orejas que enamoran",
+    "titulo": "Sasha en mini",
     "grupo": "Mascoticas",
     "fotos": [
+      "transformaciones/sasha-mini.webp",
       "galeria/perrito-orejas-01.webp"
     ],
     "tipo": "mascotas",
@@ -147,9 +148,10 @@ export const PIEZAS = [
   },
   {
     "id": "perrito-recostado",
-    "titulo": "Un peludito descansando",
+    "titulo": "Mila en su rinconcito",
     "grupo": "Mascoticas",
     "fotos": [
+      "transformaciones/mila-mini.webp",
       "galeria/perrito-recostado-01.webp"
     ],
     "tipo": "mascotas",
@@ -292,5 +294,34 @@ export const PIEZAS = [
     ],
     "tipo": "personas",
     "estilo": "Individual"
+  },
+  {
+    "id": "abrazo-familiar",
+    "titulo": "Un abrazo para siempre",
+    "grupo": "Creaciones",
+    "fotos": [
+      "transformaciones/abrazo-mini.webp"
+    ],
+    "tipo": "personalizada"
+  },
+  {
+    "id": "llavero-buddy",
+    "titulo": "Buddy por partida doble",
+    "grupo": "Accesorios",
+    "fotos": [
+      "transformaciones/buddy-mini.webp"
+    ],
+    "tipo": "mascotas",
+    "estilo": "Realistas"
+  },
+  {
+    "id": "llavero-frida",
+    "titulo": "Frida para llevar",
+    "grupo": "Accesorios",
+    "fotos": [
+      "transformaciones/frida-mini.webp"
+    ],
+    "tipo": "mascotas",
+    "estilo": "Bonitos y Gorditos"
   }
 ];

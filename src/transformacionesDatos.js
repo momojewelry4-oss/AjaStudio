@@ -9,6 +9,27 @@ const mini = (foto) => ({ etiqueta: 'Su versión mini', foto });
 const mano = (archivo) => etapa('Tamaño en la mano', archivo);
 
 export const TRANSFORMACIONES = {
+  'abrazo-familiar': [
+    referencia('abrazo'),
+    mini('transformaciones/abrazo-mini.webp'),
+  ],
+  'perrito-recostado': [
+    referencia('mila'),
+    mini('transformaciones/mila-mini.webp'),
+  ],
+  'perrito-orejas': [
+    referencia('sasha'),
+    mini('transformaciones/sasha-mini.webp'),
+  ],
+  'llavero-buddy': [
+    referencia('buddy'),
+    mini('transformaciones/buddy-mini.webp'),
+  ],
+  'llavero-frida': [
+    referencia('frida'),
+    mini('transformaciones/frida-mini.webp'),
+  ],
+
   'perrito-beige': [
     referencia('perrito-beige'),
     mini('galeria/perrito-beige-01.webp'),
@@ -59,7 +80,8 @@ export const TRANSFORMACIONES = {
 // Las demás creaciones siguen en la galería y sus etapas se ven al abrir su ficha.
 export const DESTACADAS = [
   'llavero-bicolor', 'perrito-beige', 'gatito-tricolor', 'perrito-cabezon',
-  'pug',
+  'pug', 'abrazo-familiar', 'perrito-recostado', 'perrito-orejas',
+  'llavero-buddy', 'llavero-frida',
 ];
 
 // Ejemplos de diseño, no asociados a un pedido físico específico.
