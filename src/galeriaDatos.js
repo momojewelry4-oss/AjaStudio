@@ -3,7 +3,7 @@
 export const PIEZAS = [
   {
     "id": "parejita-azul",
-    "titulo": "Parejita con base",
+    "titulo": "Juntitos en mini",
     "grupo": "Parejitas",
     "fotos": [
       "galeria/parejita-azul-01.webp"
@@ -13,7 +13,7 @@ export const PIEZAS = [
   },
   {
     "id": "pug",
-    "titulo": "Pug",
+    "titulo": "Un pug muy elegante",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/pug-01.webp",
@@ -24,7 +24,7 @@ export const PIEZAS = [
   },
   {
     "id": "grado",
-    "titulo": "Grado en miniatura",
+    "titulo": "Un gran logro en mini",
     "grupo": "Creaciones",
     "fotos": [
       "galeria/grado-01.webp"
@@ -33,7 +33,7 @@ export const PIEZAS = [
   },
   {
     "id": "parejita-rosa",
-    "titulo": "Parejita de rosa y negro",
+    "titulo": "El amor en mini",
     "grupo": "Parejitas",
     "fotos": [
       "galeria/parejita-rosa-01.webp"
@@ -43,7 +43,7 @@ export const PIEZAS = [
   },
   {
     "id": "perrito-dorado",
-    "titulo": "Perrito dorado",
+    "titulo": "Un peludito dorado",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/perrito-dorado-01.webp"
@@ -53,7 +53,7 @@ export const PIEZAS = [
   },
   {
     "id": "personita-rizada",
-    "titulo": "Personita de pelo rizado",
+    "titulo": "Rulitos en mini",
     "grupo": "Personitas",
     "fotos": [
       "estilo-individual.webp",
@@ -65,7 +65,7 @@ export const PIEZAS = [
   },
   {
     "id": "llavero-rosa",
-    "titulo": "Llavero rosa con figura",
+    "titulo": "Un michi para llevar",
     "grupo": "Accesorios",
     "fotos": [
       "galeria/llavero-rosa-01.webp",
@@ -77,7 +77,7 @@ export const PIEZAS = [
   },
   {
     "id": "perrito-orejas",
-    "titulo": "Perrito de orejitas",
+    "titulo": "Orejas que enamoran",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/perrito-orejas-01.webp"
@@ -87,7 +87,7 @@ export const PIEZAS = [
   },
   {
     "id": "figura-negra",
-    "titulo": "Personita con vestuario negro",
+    "titulo": "Mini con mucho estilo",
     "grupo": "Personitas",
     "fotos": [
       "galeria/figura-negra-01.webp",
@@ -100,7 +100,7 @@ export const PIEZAS = [
   },
   {
     "id": "gatito-naranja",
-    "titulo": "Gatito naranja",
+    "titulo": "Un michi naranjita",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/gatito-naranja-01.webp",
@@ -115,7 +115,7 @@ export const PIEZAS = [
   },
   {
     "id": "figura-amarilla",
-    "titulo": "Figura de amarillo y azul",
+    "titulo": "Una mini aventurera",
     "grupo": "Creaciones",
     "fotos": [
       "galeria/figura-amarilla-01.webp",
@@ -137,7 +137,7 @@ export const PIEZAS = [
   },
   {
     "id": "gatito-gris",
-    "titulo": "Gatito gris",
+    "titulo": "Un michi de ojitos tiernos",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/gatito-gris-01.webp"
@@ -147,7 +147,7 @@ export const PIEZAS = [
   },
   {
     "id": "perrito-recostado",
-    "titulo": "Perrito recostado",
+    "titulo": "Un peludito descansando",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/perrito-recostado-01.webp"
@@ -157,7 +157,7 @@ export const PIEZAS = [
   },
   {
     "id": "personita-azul",
-    "titulo": "Personita con detalle azul",
+    "titulo": "Una mini muy especial",
     "grupo": "Personitas",
     "fotos": [
       "galeria/personita-azul-01.webp",
@@ -169,7 +169,7 @@ export const PIEZAS = [
   },
   {
     "id": "parejita-beige",
-    "titulo": "Parejita de pie",
+    "titulo": "Siempre juntitos",
     "grupo": "Parejitas",
     "fotos": [
       "galeria/parejita-beige-01.webp"
@@ -179,7 +179,7 @@ export const PIEZAS = [
   },
   {
     "id": "perrito-cabezon",
-    "titulo": "Perrito de ojos grandes",
+    "titulo": "Un conejito adorable",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/perrito-cabezon-01.webp"
@@ -189,7 +189,7 @@ export const PIEZAS = [
   },
   {
     "id": "perrito-beige",
-    "titulo": "Perrito beige",
+    "titulo": "Mi mejor amigo en mini",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/perrito-beige-01.webp",
@@ -201,7 +201,7 @@ export const PIEZAS = [
   },
   {
     "id": "gatito-tricolor",
-    "titulo": "Gatito tricolor",
+    "titulo": "Un michi de tres colores",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/gatito-tricolor-01.webp",
@@ -212,7 +212,7 @@ export const PIEZAS = [
   },
   {
     "id": "husky",
-    "titulo": "Husky",
+    "titulo": "Un husky en mini",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/husky-01.webp"
@@ -222,7 +222,7 @@ export const PIEZAS = [
   },
   {
     "id": "perrito-bicolor",
-    "titulo": "Perrito blanco y negro",
+    "titulo": "Mi compañero fiel",
     "grupo": "Mascoticas",
     "fotos": [
       "snoopy.webp"
@@ -232,7 +232,7 @@ export const PIEZAS = [
   },
   {
     "id": "pug-marron",
-    "titulo": "Perrito marrón",
+    "titulo": "Un peludito muy dulce",
     "grupo": "Mascoticas",
     "fotos": [
       "galeria/pug-marron-01.webp"
@@ -242,7 +242,7 @@ export const PIEZAS = [
   },
   {
     "id": "figura-rubia",
-    "titulo": "Personaje de cabello rubio",
+    "titulo": "Un mini de rizos dorados",
     "grupo": "Creaciones",
     "fotos": [
       "galeria/figura-rubia-01.webp",
@@ -255,7 +255,7 @@ export const PIEZAS = [
   },
   {
     "id": "llavero-amarillo",
-    "titulo": "Llavero amarillo con nombre",
+    "titulo": "Tu nombre para llevar",
     "grupo": "Accesorios",
     "fotos": [
       "galeria/llavero-amarillo-01.webp",
@@ -264,7 +264,7 @@ export const PIEZAS = [
   },
   {
     "id": "llavero-figura-rubia",
-    "titulo": "Llavero con personaje rubio",
+    "titulo": "Un compañero de bolsillo",
     "grupo": "Accesorios",
     "fotos": [
       "galeria/llavero-figura-rubia-01.webp"
@@ -273,7 +273,7 @@ export const PIEZAS = [
   },
   {
     "id": "llavero-bicolor",
-    "titulo": "Llavero con mascota bicolor",
+    "titulo": "Llavero de peludito",
     "grupo": "Accesorios",
     "fotos": [
       "galeria/llavero-bicolor-01.webp",
@@ -285,7 +285,7 @@ export const PIEZAS = [
   },
   {
     "id": "figura-llavero",
-    "titulo": "Personita como llavero",
+    "titulo": "Una personita para llevar",
     "grupo": "Accesorios",
     "fotos": [
       "galeria/figura-llavero-01.webp"

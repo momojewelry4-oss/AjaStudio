@@ -4,30 +4,30 @@
 // { etiqueta: 'Empaque listo para regalar', foto: 'transformaciones/archivo.webp' }.
 const etapa = (etiqueta, archivo) => ({ etiqueta, foto: 'transformaciones/' + archivo + '.webp' });
 const terminada = (foto) => ({ etiqueta: 'Figura terminada', foto });
-const comparativo = (archivo) => etapa('Foto original y figura', archivo);
+const referencia = (archivo) => etapa('Fotografía original', archivo + '-referencia');
+const mini = (foto) => ({ etiqueta: 'Su versión mini', foto });
 const mano = (archivo) => etapa('Tamaño en la mano', archivo);
 
 export const TRANSFORMACIONES = {
   'perrito-beige': [
-    comparativo('perrito-beige-comparativo'),
-    terminada('galeria/perrito-beige-01.webp'),
+    referencia('perrito-beige'),
+    mini('galeria/perrito-beige-01.webp'),
   ],
   'llavero-bicolor': [
-    etapa('Fotografía original', 'llavero-bicolor-referencia'),
-    terminada('galeria/llavero-bicolor-01.webp'),
-    { ...comparativo('llavero-bicolor-comparativo'), soloFicha: true },
+    referencia('llavero-bicolor'),
+    mini('galeria/llavero-bicolor-01.webp'),
   ],
   'perrito-cabezon': [
-    comparativo('perrito-cabezon-comparativo'),
-    terminada('galeria/perrito-cabezon-01.webp'),
+    referencia('perrito-cabezon'),
+    mini('galeria/perrito-cabezon-01.webp'),
   ],
   'gatito-tricolor': [
-    comparativo('gatito-tricolor-comparativo'),
-    terminada('galeria/gatito-tricolor-01.webp'),
+    referencia('gatito-tricolor'),
+    mini('galeria/gatito-tricolor-01.webp'),
   ],
   'pug': [
-    comparativo('pug-comparativo'),
-    terminada('galeria/pug-01.webp'),
+    referencia('pug'),
+    mini('galeria/pug-01.webp'),
   ],
   'parejita-rosa': [
     terminada('galeria/parejita-rosa-01.webp'),
@@ -55,10 +55,11 @@ export const TRANSFORMACIONES = {
   ],
 };
 
-// Orden de las creaciones destacadas. Las demás etapas se ven al abrir su ficha.
+// Solo destacamos los casos con referencia y miniatura comprobadas.
+// Las demás creaciones siguen en la galería y sus etapas se ven al abrir su ficha.
 export const DESTACADAS = [
   'llavero-bicolor', 'perrito-beige', 'gatito-tricolor', 'perrito-cabezon',
-  'pug', 'parejita-rosa', 'grado', 'perrito-dorado',
+  'pug',
 ];
 
 // Ejemplos de diseño, no asociados a un pedido físico específico.
