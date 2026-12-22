@@ -99,3 +99,50 @@
 .aj-gallery-thumbs button[aria-pressed="true"] { border-color:var(--aj-red); }
 .aj-gallery-thumbs img { display:block;width:100%;height:100%;object-fit:cover; }
 @media(max-width:760px) { .aj-gallery-thumbs { grid-template-columns:repeat(6,minmax(0,1fr));max-height:100px; } }
+
+/* Portada y transformaciones — misma identidad de Ajá, fotos del taller. */
+.aj-hero h1 { font-size:clamp(42px,4.9vw,70px);line-height:1.04; }
+.aj-hero-copy>p { margin-bottom:18px; }
+.aj-hero-foot { gap:6px 9px;margin:0 0 24px;font-size:13px;align-items:baseline; }
+.aj-hero-foot strong { color:var(--aj-red); }
+.aj-hero-foot a { text-decoration:underline;text-underline-offset:3px;color:#435440; }
+.aj-transform { margin-bottom:clamp(40px,6vw,76px);padding-bottom:clamp(32px,4vw,55px);border-bottom:1px solid #d6cabb;scroll-margin-top:110px; }
+.aj-transform-selector { display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px; }
+.aj-transform-selector button,.aj-stage-links button { border:1px solid #c9bcae;border-radius:30px;padding:9px 15px;background:transparent;color:var(--aj-red);cursor:pointer;font-size:13px;font-weight:600;line-height:1.3; }
+.aj-transform-selector button[aria-pressed="true"],.aj-stage-links button[aria-pressed="true"] { background:var(--aj-red);border-color:var(--aj-red);color:#fffaf0; }
+.aj-transform-body { background:#faf6ed;border-radius:21px;border:1px solid #ded5c8;padding:clamp(15px,2.5vw,28px); }
+.aj-transform-title { display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:18px; }
+.aj-transform-title h3 { color:var(--aj-red);font-size:clamp(24px,2.7vw,35px); }
+.aj-transform-title>span { font-size:12px;color:var(--aj-muted); }
+.aj-transform-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px; }
+.aj-transform-grid[data-count="2"] { grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;margin-inline:auto; }
+.aj-transform-grid[data-count="3"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.aj-transform-stage { text-align:left;border:0;padding:0;background:none;color:var(--aj-red);cursor:zoom-in;min-width:0; }
+.aj-transform-photo { position:relative;overflow:hidden;border-radius:12px;background:#e9e1d6; }
+.aj-transform-photo img { display:block;width:100%;aspect-ratio:4/5;object-fit:contain;background:#e9e1d6;transition:transform .25s; }
+.aj-transform-stage:hover img { transform:scale(1.025); }
+.aj-transform-label { display:block;font-size:13px;font-weight:700;margin-top:9px;line-height:1.35; }
+.aj-transform-actions { display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:24px; }
+.aj-modelos { margin-top:14px;border:1px solid #d6cabb;border-radius:12px;padding:12px 16px; }
+.aj-modelos summary { cursor:pointer;color:var(--aj-red);font-weight:700;font-size:14px; }
+.aj-modelos p { font-size:13px;color:var(--aj-muted);margin:12px 0; }
+.aj-modelos-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:450px; }
+.aj-modelos-grid figure { margin:0; }
+.aj-modelos-grid img { width:100%;display:block;aspect-ratio:4/5;object-fit:contain;border-radius:10px;background:#333; }
+.aj-modelos-grid figcaption { color:var(--aj-muted);font-size:12px;padding-top:6px; }
+.aj-gallery-card .aj-card-process { color:var(--aj-red);font-weight:700;margin-top:4px; }
+.aj-lightbox-stage { color:var(--aj-red);font-size:14px;font-weight:700; }
+.aj-stage-links { display:flex;flex-wrap:wrap;gap:5px; }
+.aj-stage-links button { padding:6px 10px;font-size:12px; }
+@media(max-width:760px) {
+  .aj-hero h1 { font-size:clamp(37px,10vw,58px); }
+  .aj-hero-foot { margin:0 0 20px; }
+  .aj-transform { scroll-margin-top:84px; }
+  .aj-transform-selector { gap:6px; }
+  .aj-transform-selector button { padding:8px 11px;font-size:12px; }
+  .aj-transform-grid,.aj-transform-grid[data-count="3"] { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+  .aj-transform-title { flex-wrap:wrap;gap:4px; }
+  .aj-transform-label { font-size:12px; }
+  .aj-transform-actions { gap:8px;margin-top:18px; }
+  .aj-transform-actions button { flex:1;font-size:12px!important;padding:10px 12px; }
+}
