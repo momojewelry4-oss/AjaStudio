@@ -15,8 +15,22 @@ function avanzarPago(data){
  if(data?.estado==='registrada') location.assign(enlacePago());
 }
 export function SolicitudRecibida({data}){
- const registrada=data.estado==='registrada';
- return <div className="pedido-estado" role="status"><h4>{registrada?'¡Tu pedido está registrado!':'¡Solicitud recibida!'}</h4><p>Tu referencia: <strong>{data.referencia}</strong></p><p>{registrada?'Continúa al pago de tu pedido. Selecciona Mercado Pago o Bre-B. Podrás consultar el avance y el saldo desde Mi pedido con tu código privado.':'Tu encargo necesita confirmar algún detalle, fecha, cobertura o disponibilidad de cobros. No se realizó ningún cobro.'}</p><a className="cotizador-agregar" style={{display:'block',textAlign:'center'}} href={enlacePago()}>{registrada?'Ir al pago de mi pedido →':'Consultar mi pedido'}</a>{!registrada&&<p>Cuando esté confirmado podrás pagar desde ese mismo enlace.</p>}</div>;
+ const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const lock=useRef(false);
+ async function retomar(){
+  if(lock.current)return;
+  lock.current=true;setBusy(true);setError('');
+  try{
+   const r=await finalizarCompra();
+   if(r.estado==='registrada')avanzarPago(r);
+   else setError('El pago sigue sin estar disponible. Conserva tu referencia y contáctanos antes de repetir la compra.');
+  }catch{setError('No pudimos recuperar el pago. Si venció el enlace, pide uno nuevo con tu referencia.')}
+  finally{lock.current=false;setBusy(false)}
+ }
+ if(data.estado==='registrada')return <div className="pedido-estado"><h4>Tu pedido está registrado</h4><a className="cotizador-agregar" href={enlacePago()}>Ir al pago →</a></div>;
+ return <div className="pedido-estado" role="status"><h4>Retoma tu compra</h4><p>Referencia <strong>{data.referencia}</strong></p><p>Guardamos tus datos y fotos. Puedes intentar abrir el pago desde aquí sin repetir el pedido.</p>
+ <button type="button" className="cotizador-agregar" onClick={retomar} disabled={busy}>{busy?'Consultando…':'Retomar el pago →'}</button>
+ {error&&<p role="alert">{error} <a href={'https://wa.me/573202651103?text='+encodeURIComponent('Hola, quiero retomar el pago de mi pedido '+data.referencia)} target="_blank" rel="noopener noreferrer">Escribir a Ajá</a></p>}</div>;
 }
 export function ContinuarFotos({estado,onDone}){
  const [pendientes,setPendientes]=useState({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[progreso,setProgreso]=useState('');
@@ -45,12 +59,12 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
  const locked=useRef(false);
  const opciones=carrito.map(p=>({tipo:p.tipo,subcategoria:p.subcategoria,medida_cm:p.medidaCm,cantidad:p.cantidad,mascota:p.conMascota,accesorios:p.llaveros.length,figura_llavero:p.figuraLlavero,base:p.base,sellado:p.sellado}));
  const params=JSON.stringify({opciones,municipio:envio.codigoMunicipio,area:envio.areaEntrega,codigo:descuento});
- const directo=!porCotizar&&quote?.area==='urbana'&&Number(quote?.zona)!==4&&carrito.reduce((n,p)=>n+p.cantidad*(p.tipo==='personas'&&p.subcategoria==='Parejitas'?2:1),0)<=8;
+ const directo=!porCotizar && Number.isSafeInteger(quote?.total_cop) && quote.total_cop>0 && Number.isSafeInteger(quote.envio_cop) && quote.envio_cop>=0;
  const fotos=carrito.reduce((n,p)=>n+p.fotos.length,0);
  const valid=carrito.length<=8&&fotos<=8&&carrito.reduce((n,p)=>n+p.llaveros.length,0)<=24&&carrito.every(p=>p.fotos.length>=1&&p.fotos.length<=4);
- useEffect(()=>{let active=true;setBusy(true);setError('');solicitudWeb('cotizar',JSON.parse(params)).then(d=>{if(active)setQuote(d.cotizacion)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setBusy(false)});return()=>{active=false}},[params]);
+ useEffect(()=>{let active=true;setQuote(null);setBusy(true);setError('');solicitudWeb('cotizar',JSON.parse(params)).then(d=>{if(active)setQuote(d.cotizacion)}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setBusy(false)});return()=>{active=false}},[params]);
  async function enviar(e){
-  e.preventDefault();if(locked.current||!quote||!contact.consentimiento||!valid)return;
+  e.preventDefault();if(locked.current||!directo||!contact.consentimiento||!valid)return;
   if(!documentoValido(documento)){setError('Completa el documento y el nombre de quien recibe.');return}
   const direccionCompleta=unirDireccion(contact.direccion,extras);
   if(direccionCompleta.length>450){setError('La dirección y sus indicaciones son demasiado largas. Acórtalas un poco (máximo 450 caracteres en total).');return}
@@ -77,11 +91,11 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
   finally{locked.current=false;setBusy(false);setProgreso('')}
  }
  if(done)return <SolicitudRecibida data={done}/>;
- return <div className="aj-checkout-test"><h4>Confirma los datos de tu encargo</h4><p className="flujo-nota">Completa tus datos y continúa al pago. El precio se comprueba antes de registrar el pedido; si hay entrega rural, cantidad especial o precio por confirmar, te solicitaremos confirmación sin cobrar.</p>
+ return <div className="aj-checkout-test"><h4>Confirma los datos de tu encargo</h4><p className="flujo-nota">Completa tus datos y elige si quieres pagar el 50 % o el total.</p>
  {quote&&<div className="carrito-resumen"><p>Productos: {dinero(quote.subtotal_cop)}</p>{quote.descuento_cop>0&&<p>Descuento: −{dinero(quote.descuento_cop)}</p>}<p>Envío · Zona {quote.zona}: {quote.envio_cop?dinero(quote.envio_cop):'Gratis'}</p><div className="carrito-total-final"><span>Total verificado</span><strong>{dinero(quote.total_cop)}</strong></div><small>{quote.municipio}, {quote.departamento}</small></div>}
- {!valid&&<p role="alert">Para tu pedido, adjunta entre una y cuatro fotos por figura y máximo ocho fotos y 24 accesorios por pedido. Solo JPG, PNG o WebP.</p>}
+ {!valid&&<p role="alert">Admitimos hasta ocho diseños distintos por pedido. Adjunta de una a cuatro fotos por diseño, con un máximo de ocho fotos y 24 accesorios en total. Solo JPG, PNG o WebP.</p>}
  {fechaTentativa&&<p role="status" className="pedido-estado">Intentaremos tenerlo para la fecha que elegiste. Si no alcanzamos, se mantiene la fecha estimada de preparación. El envío toma tiempo adicional.</p>}
- {quote&&!directo&&<p className="pedido-estado">Los pedidos con entrega rural o más de ocho figuras necesitan revisión. No se pedirá pago hasta confirmar.</p>}
+ {quote&&!directo&&<p className="pedido-estado">Falta el precio de la figura o del envío. Vuelve al carrito para revisar los valores.</p>}
  <InformacionComercial consultar/>
  <form onSubmit={enviar} className="envio-form">
   <fieldset disabled={busy||started} style={{display:'grid',gap:10,border:'1px solid #ddd0c8',borderRadius:10,padding:12}}>
@@ -108,7 +122,7 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
    <label style={{display:'flex',gap:10,alignItems:'flex-start'}}><input type="checkbox" checked={contact.consentimiento} required onChange={e=>setContact(v=>({...v,consentimiento:e.target.checked}))}/><small>Autorizo a Ajá Studio a usar estos datos y las fotos que adjunto para gestionar mi encargo, contactarme y coordinar el envío, incluyendo el documento de quien recibe, que solo se conserva en el registro privado del pedido y se utiliza para la transportadora. Las fotos se guardan de forma privada en Cloudinary; el taller conserva los datos del pedido en Supabase y su historial comercial en Google Sheets, sin el documento de identificación. Puedes solicitar acceso, corrección o supresión a Ajá Studio por <a href="https://wa.me/573202651103" target="_blank" rel="noopener noreferrer">WhatsApp</a>, según las obligaciones aplicables. Declaro tener autorización para compartir fotos de otras personas. La producción comienza con el pago confirmado. La fecha de preparación es estimada desde ese momento; el transporte depende de la cobertura. No se realizará ningún cobro hasta que elijas y confirmes el medio de pago.</small></label>
   </fieldset>
   {error&&<p role="alert" className="pedido-estado">{error}</p>}{progreso&&<p role="status">{progreso}</p>}
-  <button className="cotizador-agregar" type="submit" disabled={busy||!quote||!valid||!contact.consentimiento}>{busy?'Procesando…':started?'Reintentar fotografías':directo?'Continuar al pago →':'Enviar para confirmar →'}</button>
+  <button className="cotizador-agregar" type="submit" disabled={busy||!directo||!valid||!contact.consentimiento}>{busy?'Procesando…':started?'Reintentar fotografías':'Continuar al pago →'}</button>
   {!started&&<button className="llavero-agregar" type="button" onClick={onBack} disabled={busy}>Volver al carrito</button>}
  </form></div>
 }

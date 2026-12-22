@@ -41,7 +41,7 @@ function App(){
  const options=data?.opciones||{},a=data?.activo,q=options[medio],ready=!!q&&accepted&&!busy;
  return <main className="pay"><div className="pay-brand">ajá<span>STUDIO</span></div><section className="pay-card">
   <h1>Mi pedido</h1><p className="pay-intro">Consulta el avance de tu creación y el estado de tus pagos.</p>
-  {data?.esperando_registro?<p className="pay-warning">Recibimos tu solicitud. Cuando el taller la confirme, aquí podrás consultar el pedido. Guarda este enlace.</p>:data&&<>
+  {data?.esperando_registro?<p className="pay-warning">Tus fotos y datos están guardados. <a href={'./index.html?solicitud=privada'+location.hash}>Volver a tu compra para retomar el pago</a></p>:data&&<>
    <div className="pay-ref">Referencia <strong>{data.referencia}</strong></div>
    <h2 id="pagos" className="pay-section-title">Pagos de tu pedido</h2>
    <div className="pay-amount"><span>Total del pedido</span><strong>{money(data.total_cop)}</strong></div>

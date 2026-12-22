@@ -49,3 +49,9 @@ for(const ficha of [f,{omitir:true},null]){
 }
 assert.ok(typeof imprimir==='function');
 console.log('Cliente, omisión y WhatsApp OK');
+
+import {readFileSync} from 'node:fs';
+const checkout=readFileSync(new URL('./src/SolicitudWebCheckout.jsx',import.meta.url),'utf8');
+assert.ok(!checkout.includes('Enviar para confirmar')&&!checkout.includes('¡Solicitud recibida!'));
+assert.ok(checkout.includes("data?.estado==='registrada'")&&checkout.includes("solicitudWeb('estado')"));
+console.log('Textos y ruta de pago OK');
