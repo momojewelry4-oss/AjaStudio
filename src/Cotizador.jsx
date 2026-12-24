@@ -1,3 +1,4 @@
+import {preparar,resumen as resumenFichas} from './integrantes.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { imagenUrl } from './imagenes';
 import {CHECKOUT_PRUEBA} from './checkoutPrueba.js';
@@ -780,6 +781,7 @@ function Cotizador({
   }
 
   // RESUMEN DEL CARRITO
+  const fichasCarrito=preparar(carrito.map(p=>({linea:p.tipo,estilo:p.subcategoria,cantidad:p.cantidad,conMascota:p.conMascota})));
   const carritoTieneCotizacion = carrito.some(
     (producto) => producto.precioFigura === null
   );
@@ -1445,7 +1447,7 @@ function Cotizador({
 
               <div>
                 <strong>
-                  🐾 Quiero agregar una mascotica a{' '}
+                  🐾 Quiero agregar un peludito a{' '}
                   {subcategoria === 'Parejitas' ? 'mi parejita' : 'mi figura'}
                 </strong>
                 <p>
@@ -1454,7 +1456,7 @@ function Cotizador({
                         subcategoria === 'Parejitas' ? 'pareja' : 'figura'
                       } (talla ${
                         TALLAS_PERSONA.find((t) => t.cm === cm)?.letra ?? ''
-                      }, ${cm} cm). Recuerda adjuntar también la foto de tu mascotica.`
+                      }, ${cm} cm). Recuerda adjuntar también la foto del peludito.`
                     : 'El valor depende de la talla que elijas.'}
                 </p>
               </div>
@@ -1987,6 +1989,8 @@ function Cotizador({
           <span className="eyebrow">TU PEDIDO</span>
 
           <h3>Mi carrito <span>({carrito.length})</span></h3>
+          {fichasCarrito&&<p className="flujo-nota">Para tus tarjetas · {resumenFichas(fichasCarrito.miembros)}</p>}
+          {paso==='carrito'&&carrito.some(p=>p.tipo==='personalizada')&&tipo!=='mascotas'&&etapa===0&&<button type="button" className="aj-outline" onClick={()=>{cambiarTipo('mascotas');setCantidad(1);moverEtapa(0)}}>Cotizar un peludito aparte para este pedido</button>}
           {!carritoListo && <p role="status">Recuperando carrito guardado…</p>}
           {carrito.length>0 && paso==='carrito' && !MODO_DEMO && !MODO_PRIVADO && <div className="aj-saved-cart">
             <label><input type="checkbox" checked={guardarLocal} onChange={e=>{setGuardarLocal(e.target.checked);setNotaGuardado(''); if(!e.target.checked)borrarCarrito().catch(()=>{});}}/><span>Guardar carrito 7 días en este dispositivo (incluye fotos, no datos de envío).</span></label>

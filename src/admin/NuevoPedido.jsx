@@ -1,3 +1,4 @@
+import {preparar,resumen} from '../integrantes.mjs';
 import {useState,useRef} from 'react';
 import {CamposDireccionAdicionales,extrasEnvioVacios,unirDireccion} from '../DatosEnvio';
 import {DEPARTAMENTOS,MUNICIPIOS} from '../envios';
@@ -33,10 +34,16 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
  const cambiar=(key,k,v)=>setItems(prev=>prev.map(p=>{
   if(p.key!==key)return p;
   const a={...p,[k]:v};
+  if(k==='estilo'&&v==='Peludito adicional'){a.linea='mascotas';a.precio='';}
   if(k==='estilo'||k==='medida_cm'){const s=sugerir(a.estilo,a.medida_cm);if(s!==null)a.precio=s;}
   if(k==='figura_llavero'&&v){a.base=false;a.sellado='Resina UV';if(Number(a.medida_cm)>9)a.medida_cm=9;}
   return a;
  }));
+ const fichas=preparar(items);
+ function sumarPeludito(){
+  const pet={...itemNuevo(),linea:'mascotas',estilo:'Peludito adicional',medida_cm:'',precio:'',base:false};
+  setItems(prev=>prev.length<20?[...prev,pet]:prev);
+ }
  const subtotal=items.reduce((s,p)=>s+Number(p.precio||0)*Number(p.cantidad||0)+Number(p.accesorios||0)*Number(p.precio_accesorio||0),0);
  const zona=zonas.find(z=>String(z.zona)===info.zona);
  const base=Math.max(0,subtotal-Number(info.descuento||0));
@@ -54,7 +61,7 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
   const direccionCompleta=unirDireccion(info.direccion,extras);
   if(direccionCompleta.length>1000)return setError('La dirección y sus indicaciones superan los 1000 caracteres.');
   if(extras.celularDestinatario.trim()&&!/^[+]?[0-9 ()-]{7,25}$/.test(extras.celularDestinatario.trim()))return setError('Revisa el teléfono del destinatario.');
-  const datos={...info,direccion:direccionCompleta,ciudad:[info.ciudad,info.departamento].filter(Boolean).join(', '),...(hayDocumento?{documento_envio:normalizarDocumento(documento)}:{}),descuento:Number(info.descuento),envio,zona:info.zona||null,productos:items.map(({key,...p})=>({...p,cantidad:Number(p.cantidad),precio:Number(p.precio),accesorios:Number(p.accesorios),precio_accesorio:Number(p.precio_accesorio)})),pago:recibido?{...pago,monto:Number(pago.monto)}:null};
+  const datos={...info,direccion:direccionCompleta,ciudad:[info.ciudad,info.departamento].filter(Boolean).join(', '),...(hayDocumento?{documento_envio:normalizarDocumento(documento)}:{}),descuento:Number(info.descuento),envio,zona:info.zona||null,productos:items.map(({key,...p})=>({...p,medida_cm:p.medida_cm===''?null:p.medida_cm,cantidad:Number(p.cantidad),precio:Number(p.precio),accesorios:Number(p.accesorios),precio_accesorio:Number(p.precio_accesorio)})),pago:recibido?{...pago,monto:Number(pago.monto)}:null};
   setBusy(true);
   try{await onSave(req.current,datos)}catch(e){setError(e.message||'No se pudo guardar. Puedes reintentar.')}finally{setBusy(false)}
  }
@@ -71,10 +78,10 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
  <section className="t-panel"><div className="t-section-title"><h3>Creaciones</h3><button type="button" className="t-outline" disabled={items.length>=20||busy} onClick={()=>setItems(p=>[...p,itemNuevo()])}>+ Otra figura</button></div>
  {items.map((p,i)=><div className="t-item-edit" key={p.key}><div className="t-section-title"><strong>Creación {i+1}</strong>{items.length>1&&<button type="button" className="t-text" onClick={()=>setItems(v=>v.filter(a=>a.key!==p.key))}>Quitar</button>}</div><div className="t-manual-grid">
  <label>Tipo<select value={p.linea} onChange={e=>cambiar(p.key,'linea',e.target.value)}><option value="personas">Personas</option><option value="mascotas">Mascotas</option><option value="personalizada">Personalizada</option></select></label>
- <label>Estilo<select value={p.estilo} onChange={e=>cambiar(p.key,'estilo',e.target.value)}>{['Individual','Parejita S','Parejita M','Bonitos y Gorditos','Cabezoncitos','Realistas','Personalizada'].map(o=><option key={o}>{o}</option>)}</select></label>
+ <label>Estilo<select value={p.estilo} onChange={e=>cambiar(p.key,'estilo',e.target.value)}>{['Individual','Parejita S','Parejita M','Bonitos y Gorditos','Cabezoncitos','Realistas','Personalizada','Peludito adicional'].map(o=><option key={o}>{o}</option>)}</select></label>
  <label>Tamaño (cm)<input type="number" min="3" max={p.figura_llavero?9:30} step=".5" value={p.medida_cm} onChange={e=>cambiar(p.key,'medida_cm',e.target.value)}/></label>
  <label>Cantidad<input type="number" required min="1" max="100" step="1" value={p.cantidad} onChange={e=>cambiar(p.key,'cantidad',e.target.value)}/></label>
- <label>Precio por figura (COP)<input type="number" required min="0" max="100000000" step="1" value={p.precio} onChange={e=>cambiar(p.key,'precio',e.target.value)}/></label>
+ <label>{p.estilo==='Peludito adicional'?'Precio del peludito (0 si ya está incluido)':'Precio por figura (COP)'}<input type="number" required min="0" max="100000000" step="1" value={p.precio} onChange={e=>cambiar(p.key,'precio',e.target.value)}/></label>
  <label>Sellado<select disabled={p.figura_llavero} value={p.sellado} onChange={e=>cambiar(p.key,'sellado',e.target.value)}><option>Laca mate</option><option>Resina UV</option></select></label>
  <label className="t-check"><input type="checkbox" disabled={p.figura_llavero} checked={p.base} onChange={e=>cambiar(p.key,'base',e.target.checked)}/> Con base</label>
  <label className="t-check"><input type="checkbox" checked={p.figura_llavero} onChange={e=>cambiar(p.key,'figura_llavero',e.target.checked)}/> Convertir figura en llavero (sin recargo)</label>
@@ -82,6 +89,9 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
  {Number(p.accesorios)>0&&<label>Precio por accesorio (COP)<input type="number" required min="0" max="100000000" step="1" value={p.precio_accesorio} onChange={e=>cambiar(p.key,'precio_accesorio',e.target.value)}/></label>}
  <label className="t-full">Descripción y detalles<textarea rows="3" maxLength={3000} value={p.descripcion} onChange={e=>cambiar(p.key,'descripcion',e.target.value)} placeholder="Ropa, colores, postura, regalo…"/></label>
  </div></div>)}
+ <div className="t-note"><strong>{fichas?'Tarjetas · '+resumen(fichas.miembros):'Revisa las cantidades de las figuras'}</strong>
+ <p>Una parejita cuenta como dos personas. Agrega cada peludito una sola vez. Si ya está incluido en el total, escribe 0 en su precio.</p>
+ <button type="button" className="t-outline" disabled={items.length>=20||busy} onClick={sumarPeludito}>+ Añadir un peludito al pedido</button></div>
  </section>
  <section className="t-panel"><h3>Entrega</h3><div className="t-manual-grid"><label>Departamento<select aria-label="Departamento" value={info.departamento} onChange={e=>setInfo(v=>({...v,departamento:e.target.value,ciudad:''}))}><option value="">Por confirmar / recogida</option>{DEPARTAMENTOS.map(d=><option key={d}>{d}</option>)}</select></label><label>Ciudad o municipio{info.departamento?<select aria-label="Ciudad o municipio" value={info.ciudad} onChange={e=>set('ciudad',e.target.value)}><option value="">Selecciona el municipio</option>{MUNICIPIOS[info.departamento].map(m=><option key={m.codigo} value={m.nombre}>{m.nombre}</option>)}</select>:<input aria-label="Ciudad o municipio" maxLength={150} value={info.ciudad} onChange={e=>set('ciudad',e.target.value)}/>}</label><label>Fecha acordada<input type="date" value={info.fecha} onChange={e=>set('fecha',e.target.value)}/></label><label className="t-full">Dirección<textarea rows="2" maxLength={1000} value={info.direccion} onChange={e=>set('direccion',e.target.value)}/></label><CamposDireccionAdicionales value={extras} onChange={setExtras} incluirBarrio/><label>Zona de envío<select value={info.zona} onChange={e=>set('zona',e.target.value)}><option value="">Seleccionar o indicar importe manual</option>{zonas.map(z=><option key={z.zona} value={z.zona}>{z.nombre}</option>)}</select></label><label>Envío manual (opcional)<input type="number" min="0" max="10000000" step="1" value={info.envioManual} onChange={e=>set('envioManual',e.target.value)} placeholder={String(tarifa)}/></label><div className="t-full"><details><summary>Identificación de quien recibe (opcional al crear)</summary><div className="t-manual-grid"><DocumentoEnvio value={documento} onChange={setDocumento} nombreSugerido={info.nombre}/></div><p className="t-note">Puedes completarlo después en el detalle del pedido. No se envía a Sheets.</p></details></div><label className="t-full">Notas internas del taller<textarea rows="3" maxLength={3000} value={info.notas} onChange={e=>set('notas',e.target.value)}/></label></div></section>
  <section className="t-panel"><h3>Pago</h3><label>Modalidad<select value={info.plan_pago} onChange={e=>set('plan_pago',e.target.value)}><option value="anticipo">Anticipo del 50%</option><option value="completo">Pago completo</option></select></label>

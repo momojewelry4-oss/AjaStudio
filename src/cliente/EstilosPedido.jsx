@@ -39,7 +39,7 @@ export default function EstilosPedido({token,revision}){
  useEffect(()=>{
   let activo=true;
   const v=++version.current;
-  setError('');
+  setError('');setInfo(null);
   seguimiento('estilos',{token}).then(r=>{if(activo&&version.current===v)setInfo(r)}).catch(()=>{if(activo&&version.current===v)setError('No pudimos consultar los estilos. Actualiza tu pedido para intentarlo de nuevo.')});
   return()=>{activo=false};
  },[token,revision]);
@@ -62,7 +62,7 @@ export default function EstilosPedido({token,revision}){
  const porElegir=info?.estado==='disponible'&&info.editable&&info.productos.some(p=>!estilos.some(e=>e.id===p.estilo_artistico));
  return <section className="pay-card pay-followup aja-estilos" style={info?.lamina?{"--aja-lamina":"url("+info.lamina+")"}:{}}>
   <h2 className="pay-section-title">{info?.estado==='disponible'&&!porElegir?'Estilo de tu creación':'Elige el estilo de tu creación'}</h2>
-  {info?.estado==='pendiente_pago'?<p className="pay-small">Podrás ver los tres estilos cuando confirmemos al menos el 50 % del total de tu pedido.</p>:info?.estado==='disponible'&&<>
+  {info?.estado==='pendiente_pago'?<p className="pay-small">Con Bre-B podrás elegir el estilo en cuanto envíes el comprobante. Con Mercado Pago se habilita al confirmarse el anticipo o el pago completo.</p>:info?.estado==='disponible'&&<>
    {porElegir&&<p className="pay-small">¿Cómo quieres que se vea tu mini? Elige tu estilo favorito para cada referencia.</p>}
    {info.productos.map(p=><Referencia estilos={estilos} key={p.id} producto={p} editable={info.editable} guardar={guardar} ocupado={ocupado}/>)}
    <p className="aja-estilos-nota">Imágenes de referencia. Tu figura conservará tus rasgos y detalles personalizados.</p>

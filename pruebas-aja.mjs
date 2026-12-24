@@ -55,3 +55,38 @@ const checkout=readFileSync(new URL('./src/SolicitudWebCheckout.jsx',import.meta
 assert.ok(!checkout.includes('Enviar para confirmar')&&!checkout.includes('¡Solicitud recibida!'));
 assert.ok(checkout.includes("data?.estado==='registrada'")&&checkout.includes("solicitudWeb('estado')"));
 console.log('Textos y ruta de pago OK');
+
+import {preparar,titulo,mensaje} from './src/integrantes.mjs';
+const par={linea:'personas',estilo:'Parejitas',cantidad:1};
+assert.equal(preparar([par]).grupo,'Pareja');
+assert.equal(preparar([{...par,estilo:'Parejita M',cantidad:2}]).miembros.length,4);
+assert.equal(preparar([{linea:'personalizada',cantidad:2}]).miembros.length,2);
+const trio=preparar([{...par,conMascota:true}]);
+assert.deepEqual(trio.miembros.map(x=>x.tipo),['persona','persona','peludito']);
+assert.equal(titulo(trio.miembros,2),'Peludito 1');
+assert.equal(trio.grupo,'Familia');
+assert.ok(mensaje(trio).includes('Si tuviera trabajo'));
+trio.miembros[0].nombre='Confidencial';assert.ok(!mensaje(trio).includes('Confidencial'));
+assert.equal(preparar([{linea:'mascotas',cantidad:2}]).miembros[1].tipo,'peludito');
+console.log('Integrantes y preguntas OK');
+
+import {resumen,ajustarMixto} from './src/integrantes.mjs';
+for(const [lineas,tipos] of [
+ [[{linea:'personas',estilo:'Individual',cantidad:1,conMascota:true}],'pa'],
+ [[{...par,conMascota:true}],'ppa'],
+ [[{linea:'personalizada',cantidad:2},{linea:'mascotas',cantidad:1}],'ppa'],
+ [[{linea:'mascotas',cantidad:1},{linea:'personas',estilo:'Parejita S',cantidad:1}],'ppa'],
+ [[{...par,conMascota:true,cantidad:2}],'ppppaa'],
+ [[{linea:'personas',estilo:'Individual',cantidad:1},{linea:'mascotas',cantidad:2}],'paa']]){
+ const draft=preparar(lineas);
+ assert.equal(draft.miembros.map(m=>m.tipo==='persona'?'p':'a').join(''),tipos);
+ const d=sample(tipos,draft.grupo),svg=hojas(d).join('');
+ assert.equal((svg.match(/>Registro familiar</g)||[]).length,2);
+ assert.equal((svg.match(/>IDENTIFICACIÓN MINI</g)||[]).length,tipos.length);
+ assert.equal((svg.match(/>Oficio del peludito</g)||[]).length,tipos.split('a').length-1);
+ assert.ok(mensaje(d).includes('Peludito 1'));
+}
+const manual=preparar([par]);manual.miembros[0].nombre='Paula';
+assert.ok(ajustarMixto(manual,2));assert.equal(manual.miembros[0].nombre,'Paula');
+assert.equal(resumen(manual.miembros),'2 personitas + 1 peludito');
+console.log('Registros familiares mixtos, identificaciones y oficios OK');

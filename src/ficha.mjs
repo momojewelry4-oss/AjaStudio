@@ -21,6 +21,13 @@ export function compartidas(d){
  ['lugarComun','¿Dónde se conocieron?',27,'En la universidad','Donde empezó todo'],
  ['cancion','Una canción que los una',32,'La tierra del olvido','Nuestra canción'],
  ['plan',h?'¿Qué disfrutaban hacer juntos?':'¿Cuál es su plan favorito juntos?',33,'Helado en el parque','Nuestro plan']];
+ if(p>0&&p<d.miembros.length&&(p===1||d.grupo==='Familia')){
+  const familia=[];
+  if(p>1)familia.push(['apellido','Apellido o apellidos de la familia',30,'Gómez Ríos','Apellidos de la familia']);
+  familia.push(['lugarComun',h?'¿Dónde les gustaba estar juntos?':'¿Cuál es su rincón favorito juntos?',30,'El sofá junto a la ventana','Nuestro rincón'],
+   ['plan',h?'¿Qué disfrutaban hacer juntos?':'¿Qué les encanta hacer juntos?',33,'Pasear por el parque','Nuestro plan']);
+  return familia;
+ }
  const qs=[];
  if(d.grupo==='Familia')qs.push(['apellido','Apellido o apellidos de la familia',30,'Gómez Ríos','Apellidos de la familia']);
  qs.push(['lugarComun',h?'¿Qué lugar compartían?':'Un lugar especial para ustedes',30,p?'La finca de la abuela':'El sofá','Nuestro lugar'],
