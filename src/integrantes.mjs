@@ -25,11 +25,12 @@ export function titulo(ms,i){
  const tipo=ms[i].tipo;
  return (tipo==='persona'?'Persona':'Peludito')+' '+ms.slice(0,i+1).filter(m=>m.tipo===tipo).length;
 }
-export function mensaje(d){
+export function mensaje(d,rotulo=titulo){
  const bloque=(nombre,qs)=>'*'+nombre+'*\n'+qs.map(([,l,,ej],i)=>(i+1)+'. '+l+'\nEj. '+ej).join('\n');
- const partes=d.miembros.flatMap((m,i)=>m.mismo!=null?[]:bloque(titulo(d.miembros,i)+(m.memoria?' · En su memoria':''),preguntas(m,d.sorpresa||d.breve)));
+ const partes=d.miembros.flatMap((m,i)=>m.mismo!=null?[]:bloque(rotulo(d.miembros,i)+(m.memoria?' · En su memoria':''),preguntas(m,d.sorpresa||d.breve).slice(rotulo===titulo?0:1)));
  const comunes=compartidas(d);
  if(comunes.length)partes.push(bloque('Para compartir',comunes));
+ if(d.breve&&!comunes.length)return '¿Me confirmas que estos nombres están bien escritos para las tarjetas? 🧡\n'+partes.join('\n');
  return '¡Hola! 🧡 Para personalizar tus tarjeticas, ¿me ayudas con estas preguntas? Puedes responder en orden y con frases corticas.\n\n'+partes.join('\n\n');
 }
 

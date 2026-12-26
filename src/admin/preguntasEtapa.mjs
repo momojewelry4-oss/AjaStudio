@@ -1,4 +1,5 @@
-import {titulo} from '../integrantes.mjs';
+import {etiqueta} from '../nombres.mjs';
+
 import {preguntas,compartidas} from '../ficha.mjs';
 
 const lista=(inicio,items)=>[inicio,items.filter(Boolean).map((s,i)=>(i+1)+'. '+s).join('\n')].join('\n\n');
@@ -19,7 +20,7 @@ export const documento='Para completar la guía de la transportadora, ¿me compa
 export const fecha='¿Para qué fecha te gustaría tener tu pedido y en qué municipio lo recibirías? Así puedo revisar el tiempo de preparación y envío antes de acordar la entrega. 🧡';
 export const pago='¿Prefieres hacer el pago completo o separar tu pedido con el 50 %? 🧡 Si eliges el anticipo, puedes pagar el otro 50 % cuando tengamos todo listo, antes del envío.';
 export const tarjetas='¿Te gustaría que personalicemos las tarjeticas de tu figura? 🧡 Podemos escribirlas con detalles de su personalidad o, si es una sorpresa, con una dedicatoria. También puedes elegir solo la figura con su empaque y guía de cuidados.';
-export const memoria='Si quieres, podemos preparar las tarjeticas en memoria de alguien especial. ¿Te gustaría esa opción? Si aparecen varias personas o peluditos, cuéntame a quién dedicamos el homenaje. 🤍';
+export const memoria='Si quieres, podemos preparar las tarjeticas en memoria de alguien especial. ¿Te gustaría esa opción? Si aparecen varias personas o peluditos, cuéntame a quiénes quieres recordar. 🤍';
 export function creacion(item,i,n){
  const pet=item.linea==='mascotas',especial=item.linea==='personalizada';
  const prefijo=n>1?'*Creación '+(i+1)+'*\n':'';
@@ -36,9 +37,11 @@ function bloque(nombre,qs){
  return lista('*'+nombre+'*',qs.map(([,l,,ej])=>l+'\n   Ej. '+ej));
 }
 export function partes(d,regalo){
- const secciones=d.miembros.map((m,i)=>{
-  const nombre=titulo(d.miembros,i)+(m.memoria?' · En su memoria':'');
-  return [nombre,bloque(nombre,regalo||d.breve?[['nombre','¿Qué nombre o apodo ponemos para '+(m.tipo==='persona'?'esta persona':'este peludito')+'?',20,m.tipo==='persona'?'Santi':'Bruno']]:preguntas(m))];
+ const secciones=d.miembros.flatMap((m,i)=>{
+  if(m.mismo!=null)return [];
+  const nombre=etiqueta(d.miembros,i)+(m.memoria?' · En su memoria':'');
+  const qs=regalo||d.breve?[]:preguntas(m).slice(1);
+  return [[nombre,qs.length?bloque(nombre,qs):'¿Está bien escrito este nombre? '+nombre]];
  });
  const comunes=regalo?[
  ['de','¿De parte de quién va el regalo?',24,'Laura'],
@@ -47,6 +50,6 @@ export function partes(d,regalo){
  ['mensaje','¿Qué dedicatoria cortica te gustaría incluir?',60,d.homenaje?'Para recordar todos esos paseos juntos.':'Para que lleves contigo un pedacito de casa.']
  ]:compartidas(d);
  if(comunes.length)secciones.push([regalo?'Dedicatoria':'Datos compartidos',bloque(regalo?'Para tu regalo':'Para compartir',comunes)]);
- const inicio=d.breve?'¿Me compartes el nombre o apodo de cada figura?':regalo?'Para preparar tu regalo sorpresa, ¿me ayudas con estos datos? Puedes usar nombres o apodos. 🧡':'Para personalizar tus tarjeticas, ¿me ayudas con estas preguntas? Puedes responder con frases corticas. 🧡';
- return [['Todas las preguntas',inicio+(d.miembros.length>1?' Si se repite una persona o un peludito, indícame cuál y responde una sola vez.':'')+'\n\n'+secciones.map(x=>x[1]).join('\n\n')],...secciones];
+ const inicio=d.breve?'¿Me confirmas los nombres para las tarjetas?':regalo?'Para preparar tu regalo sorpresa, ¿me ayudas con estos datos? Puedes usar nombres o apodos. 🧡':'Para personalizar tus tarjeticas, ¿me ayudas con estas preguntas? Puedes responder con frases corticas. 🧡';
+ return [['Todas las preguntas',inicio+'\n\n'+secciones.map(x=>x[1]).join('\n\n')],...secciones];
 }

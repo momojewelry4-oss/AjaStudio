@@ -1,6 +1,7 @@
-import {useRef,useState} from 'react';
+import {useRef,useState,useEffect} from 'react';
 import {partes,tarjetas,memoria} from './preguntasEtapa.mjs';
-import {titulo,resumen} from '../integrantes.mjs';
+import {pasos,etiqueta,unicos} from '../nombres.mjs';
+import {estiloPasos} from '../mesa.mjs';
 
 function Copia({texto,label}){
  const [edit,setEdit]=useState(texto),[mostrar,ver]=useState(false),[aviso,avisar]=useState('');
@@ -26,20 +27,37 @@ function Copia({texto,label}){
 }
 export function Copiar({label,texto}){return <Copia key={texto} label={label} texto={texto}/>}
 export function TarjetasChat({datos}){
- const [modo,setModo]=useState('historia'),[h,setH]=useState(false),[indices,setIndices]=useState([]),[grupo,setGrupo]=useState(datos?.grupo||'');
- const ms=(datos?.miembros||[]).map((m,i)=>({...m,memoria:h&&(datos.miembros.length===1||indices.includes(i))}));
- const n=ms.filter(m=>m.tipo==='persona').length;
- const d={miembros:ms,homenaje:h,grupo,breve:modo==='breve'};
+ const host=useRef(null),d=useRef(null),volver=useRef(null);
+ const [modo,setModo]=useState(''),[grupo,setGrupo]=useState(datos?.grupo||''),[listo,setListo]=useState(false);
+ useEffect(()=>{
+  if(!datos)return;
+  d.current=structuredClone(datos);
+  const root=host.current.shadowRoot||host.current.attachShadow({mode:'open'});
+  const view=html=>{root.innerHTML=estiloPasos+html+'<p role="alert"></p>'};
+  function inicio(){
+   view('<button type="button" id="yes">Preparar preguntas por nombre</button>');
+   root.querySelector('#yes').onclick=()=>pasos(d.current,root,view,inicio,(back,edit)=>{
+    volver.current={back,edit};setModo('');setListo(true)
+   })
+  }
+  inicio()
+ },[JSON.stringify(datos)]);
+ const ms=d.current?.miembros||[];
+ function retroceder(key){setListo(false);volver.current[key]()}
  return <section className="t-panel">
   <h3>Preguntas para las tarjeticas</h3>
-  <p className="t-note">Copia solo lo que necesites. Estos mensajes son para el chat. Las ediciones del mensaje no se guardan en el pedido. Para regalos sorpresa, usa las respuestas con la plantilla de regalo.</p>
-  <Copiar label="Invitación" texto={tarjetas}/><Copiar label="Consultar si es homenaje" texto={memoria}/>
-  {datos?<><p><strong>{resumen(ms)}</strong></p>
-   <div className="t-manual-grid"><label>Preguntas para<select value={modo} onChange={e=>setModo(e.target.value)}><option value="historia">Su pequeña historia</option><option value="breve">Versión corta sin regalo</option><option value="regalo">Regalo sorpresa con dedicatoria</option></select></label>
-   {modo==='historia'&&n>=2&&<label>Tipo de registro<select value={grupo} onChange={e=>setGrupo(e.target.value)}>{['Familia','Grupo','Amistades',...(n===2&&ms.length===2?['Pareja']:[])].map(x=><option key={x}>{x}</option>)}</select></label>}</div>
-   <label className="t-check"><input type="checkbox" checked={h} onChange={e=>setH(e.target.checked)}/> Es un homenaje</label>
-   {h&&ms.length>1&&<><p>¿A quién recordamos?</p>{ms.map((m,i)=><label className="t-check" key={i}><input type="checkbox" checked={m.memoria} onChange={e=>setIndices(e.target.checked?[...indices,i]:indices.filter(v=>v!==i))}/>{titulo(ms,i)}</label>)}</>}
-   {h&&!ms.some(m=>m.memoria)?<p role="status">Marca a quién está dedicado el homenaje.</p>:partes(d,modo==='regalo').map(([label,texto])=><Copiar key={label} label={label} texto={texto}/>)}
-  </>:<p>Revisa las cantidades de las creaciones. Se admiten hasta 60 integrantes por registro.</p>}
+  <p className="t-note">Estos datos solo preparan mensajes para WhatsApp. Guarda las respuestas definitivas en el pedido.</p>
+  <Copiar label="Invitación" texto={tarjetas}/>
+  <Copiar label="Pedir nombres" texto="¿Qué nombre o apodo ponemos en cada figura? Si se repite una persona o un peludito, dime en cuáles aparece. 🧡"/>
+  <Copiar label="Consultar si es en memoria" texto={memoria}/>
+  {!datos&&<p>Revisa las cantidades de las creaciones.</p>}
+  <div hidden={listo||!datos}><div ref={host}/></div>
+  {listo&&<><p>{unicos(ms).map(i=><strong key={i}>{etiqueta(ms,i)}{ms[i].memoria?' · En su memoria':''}<br/></strong>)}</p>
+   <button type="button" className="t-text" onClick={()=>retroceder('edit')}>Editar nombres</button>
+   <button type="button" className="t-text" onClick={()=>retroceder('back')}>Volver</button>
+   <label>Preguntas para<select value={modo} onChange={e=>setModo(e.target.value)}><option value="">Elige la versión</option><option value="historia">Versión completa</option><option value="breve">Versión corta sin regalo</option><option value="regalo">Regalo sorpresa con dedicatoria</option></select></label>
+   {modo==='historia'&&ms.filter(m=>m.tipo==='persona').length>=2&&<label>Tipo de registro<select value={grupo} onChange={e=>setGrupo(e.target.value)}>{['Familia','Grupo','Amistades',...(ms.length===2?['Pareja']:[])].map(x=><option key={x}>{x}</option>)}</select></label>}
+   {modo&&partes({...d.current,grupo,breve:modo==='breve'},modo==='regalo').map(([label,texto],i)=><Copiar key={i} label={label} texto={texto}/>)}
+  </>}
  </section>
 }
