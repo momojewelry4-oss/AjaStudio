@@ -1,3 +1,4 @@
+import {sobres,resumenPieza} from '../paquetes.mjs';
 import {preguntas,compartidas} from '../ficha.mjs';
 import {cantidad} from '../volumen.mjs';
 import {arte,fuentes} from './arte.mjs';
@@ -13,7 +14,7 @@ export function tarjetas(job){
   for(let i=0;i<nombres.length;i+=2)filas.push([i?'':grupo?'Integrantes':'Figura de',nombres.slice(i,i+2).join('  ·  ')]);
   if(!grupo&&!d.sorpresa&&!d.breve)filas.push(...preguntas(d.miembros[0]).slice(1).map(([k,,,,l])=>[l,d.miembros[0][k]]));
   for(const [k,,,,l] of (d.breve?[]:compartidas(d))){
-   let v=d[k];while(v.length>38){let n=v.lastIndexOf(' ',38);if(n<16)n=36;filas.push([l,v.slice(0,n)]);v=v.slice(n).trim()}filas.push([k==='mensaje'&&d[k]!==v?'':l,v])
+   let v=d[k]||'';if(!v)continue;while(v.length>38){let n=v.lastIndexOf(' ',38);if(n<16)n=36;filas.push([l,v.slice(0,n)]);v=v.slice(n).trim()}filas.push([k==='mensaje'&&d[k]!==v?'':l,v])
   }
   if(d.breve){
    const ids=new Set(d.miembros.map(m=>m.regaloId).filter(Boolean));
@@ -33,7 +34,7 @@ export function tarjetas(job){
   while(filas.length)items.push({tipo:titulo,grande:true,filas:filas.splice(0,8)});
   d.miembros.forEach((m,i)=>{
    items.push({tipo:'Identificación',i,m});
-   if(!d.sorpresa&&!d.breve)items.push({tipo:'Ficha',i,m,filas:preguntas(m).slice(2).map(([k,,,,l])=>[l,m[k]])})
+   if(grupo&&!d.sorpresa&&!d.breve)items.push({tipo:'Ficha',i,m,filas:preguntas(m).slice(2).map(([k,,,,l])=>[l,m[k]])})
   });
   items.push({tipo:'Sobre'})
  }
@@ -79,16 +80,16 @@ async function hoja(job,partes,bond,num,total){
   g.fillStyle=color;g.font=z+'px '+font;g.textAlign=align;g.fillText(String(t),x,y,max)
  }
  function linea(x,y,w){g.strokeStyle='#969696';g.lineWidth=.15;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.stroke()}
- txt('AJÁ   /   '+job.ref+'    ·    '+job.cliente,16,17,3,108);
- txt((bond?'BOND':'CARTULINA')+'    /    '+num+' de '+total,199,17,2.8,69,'Datos','#222','right');
- txt('Pedido '+job.ref+'    /    '+partes.map(([t])=>t.label).join('    ·    '),16,263,2.6,182);
+ txt('AJÁ   /   '+job.ref,16,17,3,114);
+ txt(num+' / '+total,199,17,2.8,60,'Datos','#222','right');
+
  for(const [t,x,y,w,h] of partes){
   g.save();g.translate(x,y);
   if(t.tipo==='Sobre'){
    g.drawImage(imgs[d.homenaje?2:d.miembros.length>1?1:0],0,0,w,h);
    txt(job.para,70,84,6,72,'Mano','#222','center')
   }else if(t.tipo==='Guía')g.drawImage(imgs[3],0,0,w,h);
-  else if(t.foto){foto(g,t.foto,w,h);g.strokeStyle='#999';g.lineWidth=.17;g.strokeRect(0,0,w,h);txt('Foto '+(t.i+1)+'  /  '+job.ref,0,h+3,2.2,w)}
+  else if(t.foto){foto(g,t.foto,w,h);g.strokeStyle='#999';g.lineWidth=.17;g.strokeRect(0,0,w,h);txt(job.ref,0,h+3,2.2,w)}
   else{
    const m=t.m, id=reg+(m?'-'+String(t.i+1).padStart(2,'0'):'');
    g.lineWidth=.2;g.strokeStyle='#999';g.strokeRect(0,0,w,h);
@@ -115,7 +116,51 @@ async function hoja(job,partes,bond,num,total){
  const jpg=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.96));c.width=0;if(!jpg)throw Error('No se pudo preparar la hoja.');return jpg
 }
 export async function pdf(jobs,bond){
- const pages=jobs.flatMap(job=>{const arr=paginas(job,bond);return arr.map((p,i)=>()=>hoja(job,p,bond,i+1,arr.length))});
+ const pages=jobs.flatMap(j=>j.partes?dividir(j,bond):[j]).flatMap(job=>{const arr=paginas(job,bond);return arr.map((p,i)=>()=>hoja(job,p,bond,i+1,arr.length))});
+ return escribir(pages)
+}
+export function dividir(j,bond){
+ const d=j.registro.ficha,parts=j.partes;
+ const grupos=bond?sobres(parts,d):parts.map((_,i)=>[i]);
+ return grupos.flatMap(indices=>{
+  if(j.pieza!=null&&j.pieza!==''&&!indices.includes(Number(j.pieza)))return [];
+  const i=indices[0],p=parts[i],ficha=resumenPieza(d,p);
+  const codigo=indices.map(n=>n+1).join(',')+'/'+parts.length;
+  const foto=p.gris?.img?{...p.gris,gris:true}:null;
+  const job={...j,para:p.para,cliente:'',ref:j.ref+'   /   '+codigo,registro:{...j.registro,ficha},cm:p.ids.map(k=>j.cm[k]),fotos:foto?[foto]:[],solo:''};
+  const key=j.reimprimir;
+  if(key&&j.pieza!==''){
+   const t=tarjetas(job).find(t=>t.key===key);
+   if(!t||bond!==(t.tipo==='Sobre'))return [];
+   job.solo=key
+  }
+  return [job]
+ })
+}
+export function lotes(fotos){
+ const hojas=[];
+ fotos.forEach((item,i)=>{
+  const n=i%18;
+  if(!n)hojas.push([]);
+  hojas.at(-1).push({item,x:20.7+n%3*61,y:15.3+Math.floor(n/3)*41.6})
+ });
+ return hojas
+}
+async function hojaColor(lista){
+ const c=document.createElement('canvas');c.width=2591;c.height=3353;
+ const g=c.getContext('2d');g.scale(c.width/215.9,c.height/279.4);g.fillStyle='white';g.fillRect(0,0,216,280);
+ for(const {item,x,y} of lista){
+  g.save();g.translate(x+52.5,y);g.rotate(Math.PI/2);
+  foto(g,{...item.color,gris:false},36.7,52.5);g.restore();
+  g.strokeStyle='#aaa';g.lineWidth=.1;g.strokeRect(x,y,52.5,36.7);
+  g.fillStyle='#282828';g.font='2.5px Arial, sans-serif';g.fillText(item.codigo,x,y+39.65,52.5)
+ }
+ const jpg=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.97));c.width=0;
+ if(!jpg)throw Error('No se pudo generar el PDF a color.');return jpg
+}
+export function pdfColor(lista){return escribir(lotes(lista).map(h=>()=>hojaColor(h)))}
+
+async function escribir(pages){
  if(!pages.length)throw Error('No hay piezas seleccionadas para este material.');
  const blobs=[],offset=[0];let pos=0;
  function put(x){const b=typeof x==='string'?new Blob([x]):x;blobs.push(b);pos+=b.size}

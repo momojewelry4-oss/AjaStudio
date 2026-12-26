@@ -1,3 +1,4 @@
+import {distribuir,nombrePieza,sobres} from './paquetes.mjs';
 export const estiloPasos=`<style>:host{display:block;background:#faf6ed;padding:clamp(16px,4vw,32px);color:#343b30;margin:18px 0;text-align:left;font:16px/1.5 'DM Sans',Arial,sans-serif;border:1px solid #dfd9ca;border-radius:26px;overflow-wrap:anywhere}
 *{box-sizing:border-box}header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #dfd9ca;padding-bottom:15px;margin-bottom:21px;color:#733c43}
 header b{font:700 34px/.95 Fraunces,Georgia,serif;display:grid;text-align:center}header b small{font:700 8px 'DM Sans',sans-serif;letter-spacing:.31em;margin-top:5px}
@@ -33,7 +34,7 @@ export function mesa(host,api,imprimir=null,referencia=''){
  async function run(op,ficha){
   if(loading||!active)return;loading=true;
   root.querySelectorAll('button').forEach(b=>b.disabled=true);
-  try{let data=await api({operacion:op,ficha,version:r?.version||0});if(!active)return;if(!op){lineas=data.integrantes||[];plantilla=preparar(lineas)}else draft=null;r=data.registro;editable=data.editable;home()}
+  try{let data=await api({operacion:op,ficha,version:r?.version||0});if(!active)return;if(!op){lineas=data.integrantes||[];plantilla=preparar(lineas)}else{if(ficha?.paquetes&&!data.registro?.ficha?.paquetes)throw Error('Actualiza aja-seguimiento para guardar los destinatarios.');draft=null;}r=data.registro;editable=data.editable;home()}
   catch(e){q('[role=alert]').textContent=e.message;root.querySelectorAll('button').forEach(b=>b.disabled=false);if(!op){q('#retry').hidden=false;btn('retry',()=>run())}}
   finally{loading=false}
  }
@@ -44,7 +45,7 @@ export function mesa(host,api,imprimir=null,referencia=''){
   else if(taller){
    const lista=(obj,qs)=>qs.map(([k,,,,l])=>'<div><strong>'+esc(l)+'</strong> · '+esc(obj[k]||'')+'</div>').join('');
    html='<h2>Datos de las tarjetas</h2>'+(d.omitir?'<p>Solo figura, empaque y guía.</p>':
-   '<p>'+esc(d.grupo||'Registro')+'</p>'+lista(d,compartidas(d))+d.miembros.map((m,i)=>'<article><strong>'+esc(etiqueta(d.miembros,i))+(m.memoria?' · En su memoria':'')+'</strong>'+lista(m,preguntas(m,d.sorpresa||d.breve))+'</article>').join('')+'<p>Revisa la fecha y las medidas en el centro de impresión.</p>')+'<p>'+(r.impresa?'Impresión registrada.':'Pendiente de impresión.')+'</p>';
+   '<p>'+esc(d.grupo||'Registro')+(d.paquetes||[]).map((p,i)=>'<br>Paquete '+(i+1)+' · '+esc(nombrePieza(p,d))+' → '+esc(p.para)).join('')+'</p>'+lista(d,compartidas(d))+d.miembros.map((m,i)=>'<article><strong>'+esc(etiqueta(d.miembros,i))+(m.memoria?' · En su memoria':'')+'</strong>'+lista(m,preguntas(m,d.sorpresa||d.breve))+'</article>').join('')+'<p>Revisa la fecha y las medidas en el centro de impresión.</p>')+'<p>'+(r.impresa?'Impresión registrada.':'Pendiente de impresión.')+'</p>';
   }else{
    html='<h2>¡Listo! Gracias por elegir Ajá.</h2><p>'+(d.omitir?'Tu pedido irá con empaque y guía de cuidado, sin tarjetas personalizadas.':'Guardamos tus respuestas. Prepararemos tus tarjetas en el taller.')+'</p>'+contacto(referencia);
   }
@@ -93,6 +94,14 @@ export function mesa(host,api,imprimir=null,referencia=''){
   if(!opts.includes(draft.grupo)||p<2)draft.grupo=p>=2?'Grupo':'';
   const field=(obj,[k,l,n,h])=>'<label>'+esc(l)+'<input required autocomplete="off" maxlength="'+n+'" placeholder="'+esc(h)+'" data-k="'+k+'" value="'+esc(obj[k]||'')+'"><small>'+((obj[k]||'').length)+' / '+n+'</small></label>'+
    (k==='apodo'?'<button type="button" data-copy>Usar el mismo nombre</button>':'');
+  const ps=distribuir(lineas,draft);
+  draft.paquetes=ps;
+  const iguales=ps.length>1&&ps.every(a=>a.para===ps[0].para);
+  let juntos=draft.juntos??iguales;
+  const destinos='<article><strong>¿Para quién es cada paquete?</strong>'+
+   (ps.length>1?'<label><input id="juntos" type="checkbox" '+(juntos?'checked':'')+'> Un solo destinatario</label>':'')+
+   ps.map((a,i)=>'<label data-fila="'+i+'" '+(i&&juntos?'hidden style="display:none"':'')+'><span>'+(juntos?'Para todos los sobres':'Paquete '+(i+1)+' · '+esc(nombrePieza(a,draft)))+'</span><input data-para="'+i+'" required maxlength="40" placeholder="Nombre o apodo" value="'+esc(a.para)+'" '+(i&&juntos?'disabled':'')+'></label>').join('')+
+   '<small id="cuenta"></small></article>';
   const info=compartidas(draft);
   const cambio=draft.breve?'Usar la versión completa':'No tengo todos los datos · usar versión corta';
   
@@ -102,13 +111,28 @@ export function mesa(host,api,imprimir=null,referencia=''){
   const mixto=p>0&&p<ms.length;
   view('<form><button type="button" id="switch">'+cambio+'</button><button type="button" id="modes">Elegir versión</button><h2>'+(draft.breve?'Versión corta · ':'')+resumen(ms)+'</h2><p>Revisa los nombres antes de guardar. Cada figura conserva su identificación.</p>'+
    '<button type="button" id="names">Editar nombres o repeticiones</button><button type="button" id="memory">Cambiar a quién recordar</button>'+
-   regalos+(taller?'<button type="button" id="wa">Copiar preguntas para WhatsApp</button><div id="copied" role="status"></div>':'')+
+   destinos+regalos+(taller?'<button type="button" id="wa">Copiar preguntas para WhatsApp</button><div id="copied" role="status"></div>':'')+
    ms.map((m,i)=>'<fieldset class="'+(m.tipo==='peludito'?'pet':'')+'"><legend>'+esc(etiqueta(ms,i))+(m.memoria?' · En su memoria':'')+'</legend>'+
    (m.mismo!=null?'<small>Otra figura de '+esc(ms[m.mismo].nombre)+'. Usaremos las mismas respuestas.</small>':preguntas(m,draft.breve).slice(1).map(spec=>field(m,spec)).join('')||'<small>Nombre confirmado</small>')+'</fieldset>').join('')+
    (info.length?'<article id="shared"><strong>'+(draft.breve?'Datos del regalo':mixto&&(p===1||draft.grupo==='Familia')?'Registro familiar':'Un solo registro para todos')+'</strong>'+
    (!draft.breve&&p>=2?'<label>Registro compartido <select required id="group">'+opts.map(g=>'<option '+(g===draft.grupo?'selected':'')+'>'+g+'</option>').join('')+'</select></label>':'')+
-   (p<2||draft.grupo?info.map(spec=>field(draft,spec)).join(''):'')+'</article>':'')+
+   (p<2||draft.grupo?info.filter(([k])=>!/^para[0-9]+$/.test(k)).map(spec=>field(draft,spec)).join(''):'')+'</article>':'')+
    '<div><button type="submit">'+(taller?'Guardar cambios':'Guardar y finalizar')+'</button><button type="button" id="switch2">'+cambio+'</button><button type="button" id="back">Volver</button></div></form>');
+  function actualizar(){
+   for(const a of ps)for(const i of a.ids){const r=ms[i]?.regaloId;if(r)draft['para'+r]=a.para}
+   const n=sobres(ps,draft).length;
+   q('#cuenta').textContent=ps.length+(ps.length===1?' paquete':' paquetes')+' · '+n+(n===1?' sobre':' sobres')
+  }
+  if(q('#juntos'))q('#juntos').onchange=e=>{
+   draft.juntos=e.target.checked;
+   if(draft.juntos){draft.individuales=ps.map(a=>a.para);ps.forEach(a=>a.para=ps[0].para)}
+   else ps.forEach((a,i)=>{if(i)a.para=draft.individuales?.[i]??''});
+   form()
+  };
+  root.querySelectorAll('[data-para]').forEach((b,i)=>b.oninput=()=>{
+   b.setCustomValidity('');ps[i].para=b.value;if(juntos)ps.forEach(a=>a.para=b.value);actualizar()
+  });
+  actualizar();
   function bind(el,obj){
    el.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{
     const k=e.dataset.k;
@@ -147,8 +171,9 @@ export function mesa(host,api,imprimir=null,referencia=''){
      inp.setCustomValidity(!v?'Escribe tu respuesta.':'Escribe tres palabras, por ejemplo alegre, fiel, curioso.');inp.reportValidity();return
     }
    }
+   for(const inp of root.querySelectorAll('[data-para]:not(:disabled)'))if(!inp.value.trim()){inp.setCustomValidity('Escribe el destinatario del sobre.');inp.reportValidity();return}
    const d=normalizar(draft);
-   if(!d){q('[role=alert]').textContent=draft.homenaje&&!ms.some(m=>m.memoria)?'Elige a quién recordar.':'Revisa los campos antes de guardar.';return}
+   if(!d){q('[role=alert]').textContent=ps.some(p=>!p.ids.length)?'Revisa los integrantes. Cada pieza necesita al menos uno.':draft.homenaje&&!ms.some(m=>m.memoria)?'Elige a quién recordar.':'Revisa los campos antes de guardar.';return}
    run('guardar',d)
   }
  }

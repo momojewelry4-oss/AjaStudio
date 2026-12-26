@@ -1,3 +1,4 @@
+import {usePrevision,AvisoFecha} from '../Agenda.jsx';
 import {oferta} from '../volumen.mjs';
 import {usarVolumen} from '../usarVolumen';
 import {calcularEnvio} from '../envios';
@@ -31,6 +32,7 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
  const [extras,setExtras]=useState({...extrasEnvioVacios});
  const [documento,setDocumento]=useState({...documentoVacio});
  const [items,setItems]=useState([itemNuevo()]);
+ const agenda=usePrevision(DEMO?0:Math.max(0,...items.map(i=>i.linea==='personalizada'?12:i.linea==='mascotas'&&!['Realistas','Peludito adicional'].includes(i.estilo)?6:8)),info.responsable,supabase);
  const [pago,setPago]=useState(abonoInicial);
  const [recibido,setRecibido]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -92,7 +94,7 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
  <section className="t-panel"><h3>Cliente y origen</h3><Copiar label="Nombre y WhatsApp" texto={contacto}/><Copiar label="Fecha y destino" texto={pedirFecha}/><div className="t-manual-grid">
  <label>Nombre del cliente<input required maxLength={180} value={info.nombre} onChange={e=>set('nombre',e.target.value)}/></label>
  <label>Canal<select value={info.origen} onChange={e=>set('origen',e.target.value)}>{Object.entries(canales).filter(([k])=>k!=='web').map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
- <label>Responsable del pedido<select value={info.responsable} onChange={e=>set("responsable",e.target.value)}><option value="">Sin asignar</option><option value="sergio">Sergio</option><option value="alejandra">Alejandra</option></select></label>
+ <label>Responsable del pedido<select value={info.responsable} onChange={e=>set("responsable",e.target.value)}><option value="">Automático · por turnos</option><option value="sergio">Sergio</option><option value="alejandra">Alejandra</option></select></label>
  <label>Celular<input type="tel" maxLength={40} value={info.celular} onChange={e=>set('celular',e.target.value)}/></label>
  <label>Correo electrónico<input type="email" maxLength={254} value={info.email} onChange={e=>set('email',e.target.value)}/></label>
  </div></section>
@@ -120,7 +122,7 @@ export default function NuevoPedido({zonas,onSave,onCancel,responsableInicial=""
  <label className="t-check"><input type="checkbox" checked={recibido} onChange={e=>{setRecibido(e.target.checked);setPago(abonoInicial)}}/> Ya recibí un pago por fuera de la página</label>{recibido&&<CampoPago pago={pago} setPago={setPago} max={total}/>}
  </section>
  <TarjetasChat key={JSON.stringify([items.map(i=>i.key),fichas])} datos={fichas}/>
- </div><aside className="t-panel t-manual-summary"><h3>Resumen del pedido</h3>
+ </div><aside className="t-panel t-manual-summary"><h3>Resumen del pedido</h3><AvisoFecha plan={agenda} deseada={info.fecha}/>
  <div className="t-block-row"><span>Creaciones y accesorios</span><b>{pesos(subtotal)}</b></div>
  <label className="t-check"><input type="checkbox" checked={auto} onChange={e=>usarAuto(e.target.checked)}/> Descuento por cantidad</label>
  {auto?<p>{v.cargado?vol.piezas+' piezas · '+vol.porcentaje+' % · −'+pesos(descuentoReal):'Comprueba los descuentos en Precios y envíos'}</p>:<label>Descuento manual (COP)<input type="number" min="0" max={subtotal} step="1" value={info.descuento} onChange={e=>set('descuento',e.target.value)}/></label>}

@@ -1,3 +1,4 @@
+import {usePrevision,AvisoFecha} from './Agenda.jsx';
 import {oferta} from './volumen.mjs';
 import {usarVolumen} from './usarVolumen';
 import {preparar,resumen as resumenFichas} from './integrantes.mjs';
@@ -13,7 +14,7 @@ import './Cotizador.css';
 import './Pasos.css';
 import './Mostrario.css';
 import './Descuento.css';
-import CalendarioEntrega from './CalendarioEntrega';
+import CalendarioEntrega from './CalendarioCupos';
 import { DEPARTAMENTOS, MUNICIPIOS, TARIFAS, obtenerMunicipio, calcularEnvio } from './envios';
 import {
   ajustar,
@@ -827,7 +828,8 @@ function Cotizador({
     0
   );
 
-  const primeraFecha =
+  const agenda=usePrevision(diasPedido);
+  const primeraFecha = agenda?.lista ? deClave(agenda.lista) :
     diasPedido > 0 ? fechaDeEntrega(hoy(), diasPedido, bloqueados) : null;
 
   // La fecha del cliente se respeta siempre que no sea un día pasado
@@ -2132,16 +2134,16 @@ function Cotizador({
             <>
               <details className="carrito-plegable carrito-fecha">
                 <summary><span>Fecha deseada <small>{fechaEntrega?textoFecha(deClave(fechaEntrega)):'Opcional · elegir fecha'}</small></span></summary>
-              <CalendarioEntrega
+              <CalendarioEntrega minima={primeraFecha}
                 dias={diasPedido}
                 bloqueados={bloqueados}
                 elegida={fechaEntrega}
                 onElegir={setFechaEntrega}
               />
               </details>
-              <p className="carrito-fecha-estimada">Preparación estimada: <strong>{textoFecha(primeraFecha)}</strong></p>
+              <AvisoFecha plan={agenda} deseada={fechaFinal}/>
 
-              {MODO_PRIVADO&&<p className="flujo-nota">Fecha estimada de preparación desde el pago confirmado; los tiempos del transportista pueden variar.</p>}
+              {MODO_PRIVADO&&<p className="flujo-nota">Confirma tu pago a tiempo para mantener la fecha estimada.</p>}
               {/* CASILLA OBLIGATORIA: conciencia de la fecha de entrega */}
               <label className="incluye-base" id="fecha-confirmar">
                 <input
@@ -2156,7 +2158,7 @@ function Cotizador({
                 <div>
                   <strong>Acepto el plazo estimado de preparación *</strong>
                   <p>
-                    {!MODO_DEMO&&!CHECKOUT_PRUEBA ? (esTentativa && fechaSegura ? `Intentaremos llegar a la fecha que pediste. Si no es posible, se mantiene la preparación estimada para el ${textoFecha(fechaSegura)}. El plazo cuenta desde el pago confirmado y el transporte toma tiempo adicional.` : 'La preparación se estima desde el pago confirmado. El transporte toma tiempo adicional.') : esTentativa && fechaSegura
+                    {!MODO_DEMO&&!CHECKOUT_PRUEBA ? (esTentativa && fechaSegura ? `Intentaremos llegar a la fecha que pediste. Si no es posible, se mantiene la preparación estimada para el ${textoFecha(fechaSegura)}. El transporte toma tiempo adicional.` : 'El plazo se calcula desde el inicio previsto en el taller y depende de que confirmes el pago a tiempo.') : esTentativa && fechaSegura
                       ? `Entiendo que mi fecha es tentativa y que la fecha segura de entrega es el ${textoFecha(fechaSegura)}.`
                       : fechaFinal
                         ? `Entiendo que mi pedido estará listo para el ${textoFecha(deClave(fechaFinal))}.`
@@ -2395,6 +2397,7 @@ function Cotizador({
                 </>
               )}
 
+              {['solicitud_publica','solicitud_web'].includes(paso)&&<AvisoFecha plan={agenda} deseada={fechaFinal}/>}
               {paso==='solicitud_publica' && <SolicitudPublica carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} fecha={fechaFinal||claveSegura} porCotizar={carritoTieneCotizacion} fechaTentativa={esTentativa} resumenWhatsApp={['¡Hola, Ajá Studio! Quiero confirmar este pedido y recibir mi enlace de pago.', construirDetalle(), `Destino: ${envio.ciudad}, ${envio.departamento} · ${envio.areaEntrega==='rural'?'Vereda / rural':'Casco urbano'}`, `Fecha deseada: ${fechaFinal||'Por confirmar'}`, `Total estimado: ${totalFinal==null?'Por confirmar':dinero(totalFinal)}${carritoTieneCotizacion?' (figuras pendientes de cotizar)':''}`, '¿Me pueden confirmar los detalles y enviar el enlace para pagar mi anticipo o el total?'].join('\n\n')} onBack={()=>setPaso('carrito')} onCompleted={()=>{setGuardarLocal(false);borrarCarrito().catch(()=>{})}}/>}
               {SOLICITUD_WEB && paso==='solicitud_web' && <SolicitudWebCheckout carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} fecha={fechaFinal||claveSegura} porCotizar={carritoTieneCotizacion} fechaTentativa={esTentativa} onBack={()=>setPaso('carrito')}/>}
               {CHECKOUT_PRUEBA && paso==='checkout_prueba' && <CheckoutPrueba carrito={carrito} envio={envio} descuento={descuentoActivo?CODIGO_DESCUENTO:''} onBack={()=>setPaso('carrito')}/>}

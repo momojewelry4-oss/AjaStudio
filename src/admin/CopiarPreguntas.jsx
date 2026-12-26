@@ -49,7 +49,8 @@ export function TarjetasChat({datos}){
   <p className="t-note">Estos datos solo preparan mensajes para WhatsApp. Guarda las respuestas definitivas en el pedido.</p>
   <Copiar label="Invitación" texto={tarjetas}/>
   <Copiar label="Pedir nombres" texto="¿Qué nombre o apodo ponemos en cada figura? Si se repite una persona o un peludito, dime en cuáles aparece. 🧡"/>
-  <Copiar label="Consultar si es en memoria" texto={memoria}/>
+  <Copiar label="Destinatarios" texto="¿Qué nombre ponemos en cada sobre? Si pediste varias copias iguales para la misma persona, las agrupamos en un solo sobre."/>
+  <Copiar label="Consultar si es en memoria"  texto={memoria}/>
   {!datos&&<p>Revisa las cantidades de las creaciones.</p>}
   <div hidden={listo||!datos}><div ref={host}/></div>
   {listo&&<><p>{unicos(ms).map(i=><strong key={i}>{etiqueta(ms,i)}{ms[i].memoria?' · En su memoria':''}<br/></strong>)}</p>

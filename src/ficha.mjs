@@ -14,6 +14,8 @@ export function preguntas(m,regalo=false){
  return qs;
 }
 export function compartidas(d){
+ if(!d.breve&&!d.sorpresa&&d.paquetes?.length&&d.paquetes.every((p)=>p.ids.length===1))return [];
+
  if(d.breve===true){
   const lista=[];
   const vistos=new Set();
@@ -88,6 +90,18 @@ export function normalizar(d){
  const p=miembros.filter(m=>m.tipo==='persona').length;
  const grupo=p<2?'':d.grupo;
  if(p>=2&&!['Familia','Amistades','Grupo',...(p===2&&miembros.length===2?['Pareja']:[])].includes(grupo))return null;
- const extra=respuestas(d,compartidas({miembros,grupo,breve:d.breve,sorpresa:d.sorpresa,homenaje:d.homenaje}));
- return extra?{...(d.breve===true?{breve:true}:d.sorpresa===true?{sorpresa:true}:{}),homenaje:d.homenaje,miembros,grupo,...extra}:null;
+ const paquetes=[];
+ if(d.paquetes!=null){
+  if(!Array.isArray(d.paquetes)||!d.paquetes.length||d.paquetes.length>miembros.length)return null;
+  const vistos=new Set();
+  for(const a of d.paquetes){
+   const para=texto(a?.para,40);
+   if(!para||!Array.isArray(a.ids)||!a.ids.length||a.ids.length>miembros.length)return null;
+   for(const k of a.ids){if(!Number.isInteger(k)||k<0||k>=miembros.length||vistos.has(k))return null;vistos.add(k)}
+   paquetes.push({ids:a.ids.slice(),para})
+  }
+  if(vistos.size!==miembros.length)return null;
+ }
+ const extra=respuestas(d,compartidas({paquetes,miembros,grupo,breve:d.breve,sorpresa:d.sorpresa,homenaje:d.homenaje}));
+ return extra?{...(paquetes.length?{paquetes}:{}),...(d.breve===true?{breve:true}:d.sorpresa===true?{sorpresa:true}:{}),homenaje:d.homenaje,miembros,grupo,...extra}:null;
 }

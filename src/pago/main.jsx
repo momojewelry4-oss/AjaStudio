@@ -1,3 +1,4 @@
+import {AgendaPedido} from '../Agenda.jsx';
 import Papeleria from '../Papeleria';
 import {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -50,6 +51,7 @@ function App(){
   <h1>Mi pedido</h1><p className="pay-intro">Consulta el avance de tu creación y el estado de tus pagos.</p>
   {data?.esperando_registro?<p className="pay-warning">Tus fotos y datos están guardados. <a href={'./index.html?solicitud=privada'+location.hash}>Volver a tu compra para retomar el pago</a></p>:data&&<>
    <div className="pay-ref">Referencia <strong>{data.referencia}</strong></div>
+   {!['cancelada','enviada','entregada'].includes(data.estado)&&<AgendaPedido token={token} revision={data}/>}
    <h2 id="pagos" className="pay-section-title">Pagos de tu pedido</h2>
    <div className="pay-amount"><span>Total del pedido</span><strong>{money(data.total_cop)}</strong></div>
    {data.productos?.length>0&&<details style={{margin:'10px 0'}}><summary>Resumen de creaciones</summary><ul>{data.productos.map((p,i)=><li key={i}>{p.cantidad} × {p.estilo||p.linea} · {p.medida_cm} cm · {money(p.total_linea_cop)}</li>)}</ul>{data.desglose&&<dl><div><dt>Productos</dt><dd>{money(data.desglose.subtotal_cop)}</dd></div><div><dt>Descuento</dt><dd>{money(data.desglose.descuento_cop)}</dd></div><div><dt>Envío</dt><dd>{money(data.desglose.costo_envio_cop)}</dd></div></dl>}</details>}
