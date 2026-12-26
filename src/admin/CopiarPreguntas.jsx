@@ -29,13 +29,13 @@ export function TarjetasChat({datos}){
  const [modo,setModo]=useState('historia'),[h,setH]=useState(false),[indices,setIndices]=useState([]),[grupo,setGrupo]=useState(datos?.grupo||'');
  const ms=(datos?.miembros||[]).map((m,i)=>({...m,memoria:h&&(datos.miembros.length===1||indices.includes(i))}));
  const n=ms.filter(m=>m.tipo==='persona').length;
- const d={miembros:ms,homenaje:h,grupo};
+ const d={miembros:ms,homenaje:h,grupo,breve:modo==='breve'};
  return <section className="t-panel">
   <h3>Preguntas para las tarjeticas</h3>
   <p className="t-note">Copia solo lo que necesites. Estos mensajes son para el chat. Las ediciones del mensaje no se guardan en el pedido. Para regalos sorpresa, usa las respuestas con la plantilla de regalo.</p>
   <Copiar label="Invitación" texto={tarjetas}/><Copiar label="Consultar si es homenaje" texto={memoria}/>
   {datos?<><p><strong>{resumen(ms)}</strong></p>
-   <div className="t-manual-grid"><label>Preguntas para<select value={modo} onChange={e=>setModo(e.target.value)}><option value="historia">Su pequeña historia</option><option value="regalo">Regalo sorpresa con dedicatoria</option></select></label>
+   <div className="t-manual-grid"><label>Preguntas para<select value={modo} onChange={e=>setModo(e.target.value)}><option value="historia">Su pequeña historia</option><option value="breve">Versión corta sin regalo</option><option value="regalo">Regalo sorpresa con dedicatoria</option></select></label>
    {modo==='historia'&&n>=2&&<label>Tipo de registro<select value={grupo} onChange={e=>setGrupo(e.target.value)}>{['Familia','Grupo','Amistades',...(n===2&&ms.length===2?['Pareja']:[])].map(x=><option key={x}>{x}</option>)}</select></label>}</div>
    <label className="t-check"><input type="checkbox" checked={h} onChange={e=>setH(e.target.checked)}/> Es un homenaje</label>
    {h&&ms.length>1&&<><p>¿A quién recordamos?</p>{ms.map((m,i)=><label className="t-check" key={i}><input type="checkbox" checked={m.memoria} onChange={e=>setIndices(e.target.checked?[...indices,i]:indices.filter(v=>v!==i))}/>{titulo(ms,i)}</label>)}</>}

@@ -2,7 +2,8 @@ import {preguntas,compartidas} from './ficha.mjs';
 export function preparar(items=[]){
  const miembros=[];
  let pareja=false;
- for(const item of items||[]){
+ for(const [idx,item] of (items||[]).entries()){
+  const meta=typeof item.regalo==="boolean"?{ref:idx+1,...(item.regalo?{regaloId:idx+1}:{})}:{};
   const n=Number(item.cantidad);
   if(!Number.isSafeInteger(n)||n<1||!['personas','personalizada','mascotas'].includes(item.linea))return null;
   const duo=item.linea!=='mascotas'&&/^parej(?:ita)?s?(?:\s|$)/i.test(String(item.estilo||'').trim());
@@ -10,9 +11,9 @@ export function preparar(items=[]){
   const extra=item.linea!=='mascotas'&&item.conMascota===true;
   if(miembros.length+n*((duo?2:1)+Number(extra))>60)return null;
   for(let i=0;i<n;i++){
-   miembros.push({tipo:item.linea==='mascotas'?'peludito':'persona',memoria:false});
-   if(duo)miembros.push({tipo:'persona',memoria:false});
-   if(extra)miembros.push({tipo:'peludito',memoria:false});
+   miembros.push({...meta,tipo:item.linea==='mascotas'?'peludito':'persona',memoria:false});
+   if(duo)miembros.push({...meta,tipo:'persona',memoria:false});
+   if(extra)miembros.push({...meta,tipo:'peludito',memoria:false});
   }
  }
  if(!miembros.length)return null;
@@ -26,7 +27,7 @@ export function titulo(ms,i){
 }
 export function mensaje(d){
  const bloque=(nombre,qs)=>'*'+nombre+'*\n'+qs.map(([,l,,ej],i)=>(i+1)+'. '+l+'\nEj. '+ej).join('\n');
- const partes=d.miembros.map((m,i)=>bloque(titulo(d.miembros,i)+(m.memoria?' · En su memoria':''),preguntas(m,d.sorpresa)));
+ const partes=d.miembros.flatMap((m,i)=>m.mismo!=null?[]:bloque(titulo(d.miembros,i)+(m.memoria?' · En su memoria':''),preguntas(m,d.sorpresa||d.breve)));
  const comunes=compartidas(d);
  if(comunes.length)partes.push(bloque('Para compartir',comunes));
  return '¡Hola! 🧡 Para personalizar tus tarjeticas, ¿me ayudas con estas preguntas? Puedes responder en orden y con frases corticas.\n\n'+partes.join('\n\n');

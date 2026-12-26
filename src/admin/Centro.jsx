@@ -34,7 +34,7 @@ export default function Centro({pedidos,cliente,productos,abrir,inicial}){
  function agregar(p){return accion(async()=>{
   const registro=await obtener(p.id),d=registro?.ficha,ps=productos(p).slice().sort((a,b)=>a.posicion-b.posicion);
   const n=piezas(ps),cm=ps.length===1&&!ps[0].precio_mascotica_cop&&ps[0].linea!=='personalizada'?ps[0].medida_cm:'';
-  const job={id:p.id,ref:p.referencia,cliente:cliente(p),registro,solo:'',para:d?.para||'',fecha:new Date().toLocaleDateString('sv-SE',{timeZone:'America/Bogota'}),cm:(d?.miembros||[]).map(()=>cm||''),fotos:Array.from({length:n||1},vacia)};
+  const job={id:p.id,ref:p.referencia,cliente:cliente(p),registro,solo:'',para:d?.para||(d?.breve&&d.miembros.every(m=>m.regaloId===d.miembros[0].regaloId)&&d.miembros[0].regaloId?d['para'+d.miembros[0].regaloId]:''),fecha:new Date().toLocaleDateString('sv-SE',{timeZone:'America/Bogota'}),cm:(d?.miembros||[]).map(()=>cm||''),fotos:Array.from({length:n||1},vacia)};
   set(all=>all.some(j=>j.id===p.id)?all.map(j=>j.id===p.id?{...job,fotos:j.fotos,fecha:j.fecha}:j):[...all,job])
  })}
  useEffect(()=>{const p=pedidos.find(p=>p.id===inicial);if(p)agregar(p)},[inicial]);

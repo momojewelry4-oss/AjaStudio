@@ -25,34 +25,58 @@ fieldset.pet,article{background:#e2e9d8}legend{background:#733c43;color:#fffdf6;
 #person{background:#f3deda}#pet{background:#e2e9d8;color:#343b30}#back{border:0;background:none}
 strong{color:#733c43}small{display:block;font-size:13px}article p{margin:5px 0 12px}p[role=alert]{color:#733c43}p:empty{display:none}label small{text-align:right;font-size:11px;color:#686d61;font-weight:400}[data-copy]{font-size:13px;padding:4px 11px;margin:0 0 14px}button[hidden]{display:none}details{margin-top:14px}summary{cursor:pointer;color:#733c43;font-weight:bold}section>svg{display:block;width:100%;height:auto;background:white;margin:10px 0}
 </style>`;
- let r,editable,active=true,loading=false,draft,plantilla,ajustar=false;
+ let r,editable,active=true,loading=false,draft,plantilla,ajustar=false,lineas=[];
  function view(html){root.innerHTML=style+'<header><b>ajá<small>STUDIO</small></b><span>Ministerio de las<br>Cosas Pequeñas</span><i aria-hidden="true">✿</i></header>'+html+'<p role="alert"></p>'}
  const q=s=>root.querySelector(s),btn=(s,f)=>{q('#'+s).onclick=f};
  async function run(op,ficha){
   if(loading||!active)return;loading=true;
   root.querySelectorAll('button').forEach(b=>b.disabled=true);
-  try{let data=await api({operacion:op,ficha,version:r?.version||0});if(!active)return;if(!op)plantilla=preparar(data.integrantes);r=data.registro;editable=data.editable;home()}
+  try{let data=await api({operacion:op,ficha,version:r?.version||0});if(!active)return;if(!op){lineas=data.integrantes||[];plantilla=preparar(lineas)}else draft=null;r=data.registro;editable=data.editable;home()}
   catch(e){q('[role=alert]').textContent=e.message;root.querySelectorAll('button').forEach(b=>b.disabled=false);if(!op){q('#retry').hidden=false;btn('retry',()=>run())}}
   finally{loading=false}
  }
  function home(){
   const d=r?.ficha;
   let html='';
-  if(!d)html='<h2>¿Personalizamos tus tarjetas?</h2><p>'+(plantilla?'<strong>'+resumen(plantilla.miembros)+'</strong><br>':'')+'Completa los datos de tu pedido. Con tus respuestas haremos un registro y una identificación con su ficha de datos por integrante. ¿Es un regalo y no conoces todos los detalles? Elige la versión corta.</p><p>Si prefieres continuar sin tarjetas, recibirás tu figura con su empaque y su guía de cuidado.</p>';
+  if(!d)html='<h2>¿Personalizamos tus tarjetas?</h2><p>'+(plantilla?'<strong>'+resumen(plantilla.miembros)+'</strong><br>':'')+'En la versión completa nos cuentas cómo es cada persona o peludito. En la corta basta con su nombre o apodo.'+(lineas.some(l=>l.regalo)?' Para las figuras que marcaste como regalo podrás completar la dedicatoria.':'')+' Puedes cambiar de versión antes de guardar.</p><p>Si prefieres continuar sin tarjetas, recibirás tu figura con su empaque y su guía de cuidado.</p>';
   else if(taller){
    const lista=(obj,qs)=>qs.map(([k,,,,l])=>'<div><strong>'+esc(l)+'</strong> · '+esc(obj[k]||'')+'</div>').join('');
    html='<h2>Datos de las tarjetas</h2>'+(d.omitir?'<p>Solo figura, empaque y guía.</p>':
-   '<p>'+esc(d.grupo||'Registro')+'</p>'+lista(d,compartidas(d))+d.miembros.map((m,i)=>'<article><strong>'+esc(titulo(d.miembros,i))+(m.memoria?' · En su memoria':'')+'</strong>'+lista(m,preguntas(m,d.sorpresa))+'</article>').join('')+'<p>Revisa la fecha y las medidas en el centro de impresión.</p>')+'<p>'+(r.impresa?'Impresión registrada.':'Pendiente de impresión.')+'</p>';
+   '<p>'+esc(d.grupo||'Registro')+'</p>'+lista(d,compartidas(d))+d.miembros.map((m,i)=>'<article><strong>'+esc(titulo(d.miembros,i))+(m.memoria?' · En su memoria':'')+'</strong>'+lista(m,preguntas(m,d.sorpresa||d.breve))+'</article>').join('')+'<p>Revisa la fecha y las medidas en el centro de impresión.</p>')+'<p>'+(r.impresa?'Impresión registrada.':'Pendiente de impresión.')+'</p>';
   }else{
    html='<h2>¡Listo! Gracias por elegir Ajá.</h2><p>'+(d.omitir?'Tu pedido irá con empaque y guía de cuidado, sin tarjetas personalizadas.':'Guardamos tus respuestas. Prepararemos tus tarjetas en el taller.')+'</p>'+contacto(referencia);
   }
   if(editable)html+='<div><button id="yes">'+(d&&!d.omitir?'Editar respuestas':'Sí, personalizar')+'</button>'+(d?.omitir?'':'<button id="no">'+(d?'Quitar personalización':'Continuar sin tarjetas')+'</button>')+'</div>';
   else if(!d||taller)html+='<p>La edición está cerrada.</p>';
-  if(editable)html+='<button id="short">'+(d?.sorpresa?'Cambiar a versión completa':'Regalo sorpresa · versión corta')+'</button>';
+  if(editable)html+='<button id="short">Versión corta</button>';
   view(html);
-  if(q('#short'))btn('short',()=>{ajustar=false;draft=structuredClone(d?.miembros?d:plantilla||{miembros:[{tipo:'persona',memoria:false}],grupo:''});draft.sorpresa=!d?.sorpresa;ask()});
+  function iniciar(breve){
+   ajustar=false;
+   if(!draft){
+    draft=structuredClone(d?.miembros?d:plantilla||{miembros:[{tipo:'persona',memoria:false}],grupo:''});
+    draft.miembros.forEach((m,i)=>{
+     const orig=plantilla?.miembros[i];
+     if(orig?.tipo===m.tipo&&orig.ref){
+      m.ref=orig.ref;
+      if(orig.regaloId)m.regaloId=orig.ref;
+      else if(!taller||!d?.breve)delete m.regaloId;
+     }
+    });
+    lineas.forEach((l,i)=>{
+     if(!l.regalo)return;
+     const n=i+1;
+     for(const k of ['de','para','mensaje','ocasion'])draft[k+n]??=draft[k]||String(l[k]||'').replace(/[\r\n]+/g,' ').trim();
+    });
+    if(d?.sorpresa&&!lineas.some(l=>l.regalo)&&taller&&lineas.every(l=>l.regalo==null)){
+     draft.miembros.forEach(m=>m.regaloId=1);
+     for(const k of ['de','para','mensaje','ocasion'])draft[k+1]=d[k]||'';
+    }
+   }
+   draft.breve=breve;delete draft.sorpresa;ask()
+  }
+  if(q('#short'))btn('short',()=>iniciar(true));
   if(taller&&d)imprimir(root,d,r,editable,()=>run('imprimir'));
-  if(q('#yes'))btn('yes',()=>{ajustar=false;draft=JSON.parse(JSON.stringify(d&&!d.omitir?d:plantilla||{miembros:[{tipo:'persona',memoria:false}],grupo:''}));ask()});
+  if(q('#yes')){q('#yes').textContent='Versión completa';btn('yes',()=>iniciar(false))}
   if(q('#no'))btn('no',()=>{if(!d||confirm('¿Retirar los datos personalizados del pedido?'))run('guardar',{omitir:true})});
  }
  function ask(){
@@ -67,29 +91,43 @@ strong{color:#733c43}small{display:block;font-size:13px}article p{margin:5px 0 1
   if(!opts.includes(draft.grupo)||p<2)draft.grupo=p>=2?'Grupo':'';
   const field=(obj,[k,l,n,h])=>'<label>'+esc(l)+'<input required autocomplete="off" maxlength="'+n+'" placeholder="'+esc(h)+'" data-k="'+k+'" value="'+esc(obj[k]||'')+'"><small>'+((obj[k]||'').length)+' / '+n+'</small></label>'+
    (k==='apodo'?'<button type="button" data-copy>Usar el mismo nombre</button>':'');
+  for(const [i,m] of ms.entries())if(m.mismo!=null){
+   const src=ms[m.mismo];
+   if(!src||src.tipo!==m.tipo||m.mismo>=i||src.mismo!=null)delete m.mismo;
+  }
+  function repetir(m,i){
+   const opciones=ms.slice(0,i).flatMap((a,k)=>a.tipo!==m.tipo||a.mismo!=null?[]:['<option value="'+k+'" '+(m.mismo===k?'selected':'')+'>'+esc(titulo(ms,k)+(a.nombre?' · '+a.nombre:''))+'</option>']);
+   if(!opciones.length)return '';
+   return '<label>'+(m.tipo==='persona'?'¿Es la misma persona?':'¿Es el mismo peludito?')+'<select data-igual><option value="">No, llenar por separado</option>'+opciones.join('')+'</select></label>'
+  }
   const info=compartidas(draft);
+  const cambio=draft.breve?'Usar la versión completa':'No tengo todos los datos · usar versión corta';
+  
+  const refs=[...new Set(ms.map(m=>m.ref).filter(Boolean))];
+  const regalos=taller&&draft.breve?(refs.length?refs:[1]).map(r=>'<label><input type="checkbox" data-regalo="'+r+'" '+(ms.some(m=>(m.ref||1)===r&&m.regaloId)?'checked':'')+'> Referencia '+r+' · Es un regalo</label>').join(''):'';
+
   const mixto=p>0&&p<ms.length;
   const opcionesMixtas=[1,2].filter(n=>p<=n&&ms.length-p<=1&&(p!==n||ms.length-p!==1));
   const cambios=ajustar?opcionesMixtas.map(n=>'<button type="button" data-mix="'+n+'">'+n+(n===1?' personita':' personitas')+' + 1 peludito</button>').join(''):'';
 
-  view('<form><h2>'+resumen(ms)+'</h2><p>'+(ms.length>1?'Un registro compartido y '+ms.length+' identificaciones.':'Un registro y una identificación.')+' Todos los campos de esta versión son obligatorios.</p>'+
+  view('<form><button type="button" id="switch">'+cambio+'</button><button type="button" id="modes">Volver a las opciones</button><h2>'+(draft.breve?'Versión corta · ':'')+resumen(ms)+'</h2><p>'+(ms.length>1?'Un registro compartido y '+ms.length+' identificaciones.':'Un registro y una identificación.')+' Todos los campos de esta versión son obligatorios.</p>'+
    '<button type="button" id="adjust">'+(ajustar?'Listo, continuar':'Corregir integrantes')+'</button>'+
-   cambios+ (taller?'<button type="button" id="wa">Copiar preguntas para WhatsApp</button><div id="copied" role="status"></div>':'')+
+   regalos+cambios+ (taller?'<button type="button" id="wa">Copiar preguntas para WhatsApp</button><div id="copied" role="status"></div>':'')+
    (draft.homenaje&&ms.length>1?'<p>Marca «En su memoria» solo para quienes quieras homenajear.</p>':'')+
-   ms.map((m,i)=>'<fieldset class="'+(m.tipo==='peludito'?'pet':'')+'"><legend>'+titulo(ms,i)+'</legend>'+(ajustar?'<select aria-label="Tipo de integrante" data-k="tipo"><option value="persona">Persona</option><option value="peludito" '+(m.tipo==='peludito'?'selected':'')+'>Peludito</option></select>':'')+
-   (draft.homenaje&&ms.length>1?'<label><input type="checkbox" data-k="memoria" '+(m.memoria?'checked':'')+'> En su memoria</label>':'')+
-   preguntas(m,draft.sorpresa).map(spec=>field(m,spec)).join('')+
+   ms.map((m,i)=>'<fieldset class="'+(m.tipo==='peludito'?'pet':'')+'"><legend>'+titulo(ms,i)+(m.ref?' · Ref. '+m.ref:'')+'</legend>'+repetir(m,i)+(m.mismo!=null?'<small>Usaremos las respuestas de '+esc(titulo(ms,m.mismo))+'. Si las cambias, se actualizarán aquí también.</small>':'')+(ajustar?'<select aria-label="Tipo de integrante" data-k="tipo"><option value="persona">Persona</option><option value="peludito" '+(m.tipo==='peludito'?'selected':'')+'>Peludito</option></select>':'')+
+   (m.mismo==null&&draft.homenaje&&ms.length>1?'<label><input type="checkbox" data-k="memoria" '+(m.memoria?'checked':'')+'> En su memoria</label>':'')+
+   (m.mismo!=null?[]:preguntas(m,draft.breve)).map(spec=>field(m,spec)).join('')+
    (ajustar&&ms.length>1?'<button type="button" data-remove>Quitar integrante</button>':'')+'</fieldset>').join('')+
    (ajustar?'<button type="button" id="person">+ Persona</button><button type="button" id="pet">+ Peludito</button>':'')+
-   (draft.sorpresa||ms.length>1?'<article id="shared"><strong>'+(draft.sorpresa?'Datos del regalo':mixto&&(p===1||draft.grupo==='Familia')?'Registro familiar':'Un solo registro para todos')+'</strong>'+
-   (p>=2?'<label>Registro compartido <select required id="group">'+opts.map(g=>'<option '+(g===draft.grupo?'selected':'')+'>'+g+'</option>').join('')+'</select></label>':'')+
+   (info.length?'<article id="shared"><strong>'+(draft.breve?'Datos del regalo':mixto&&(p===1||draft.grupo==='Familia')?'Registro familiar':'Un solo registro para todos')+'</strong>'+
+   (!draft.breve&&p>=2?'<label>Registro compartido <select required id="group">'+opts.map(g=>'<option '+(g===draft.grupo?'selected':'')+'>'+g+'</option>').join('')+'</select></label>':'')+
    (p<2||draft.grupo?info.map(spec=>field(draft,spec)).join(''):'')+'</article>':'')+
-   '<div><button type="submit">'+(taller?'Guardar cambios':'Guardar y finalizar')+'</button><button type="button" id="back">Volver</button></div></form>');
+   '<div><button type="submit">'+(taller?'Guardar cambios':'Guardar y finalizar')+'</button><button type="button" id="switch2">'+cambio+'</button><button type="button" id="back">Volver al homenaje</button></div></form>');
   function bind(el,obj){
    el.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{
     const k=e.dataset.k;
     if(k==='tipo'||k==='memoria'){
-     const old=questionsKeys(obj);
+     const old=questionsKeys(obj);if(k==='tipo')delete obj.mismo;
      obj[k]=k==='memoria'?e.checked:e.value;
      for(const key of old)if(!questionsKeys(obj).includes(key)||['oficio','rasgo'].includes(key)&&k==='tipo')delete obj[key];
      form();return;
@@ -99,18 +137,34 @@ strong{color:#733c43}small{display:block;font-size:13px}article p{margin:5px 0 1
     e.setCustomValidity('');
    })
   }
-  function questionsKeys(m){return preguntas(m,draft.sorpresa).map(q=>q[0])}
+  function questionsKeys(m){return (m.mismo!=null?[]:preguntas(m,draft.breve)).map(q=>q[0])}
   root.querySelectorAll('fieldset').forEach((el,i)=>{
    bind(el,ms[i]);
+   const sel=el.querySelector('[data-igual]');
+   if(sel)sel.onfocus=()=>{for(const opt of sel.options)if(opt.value!==''){const n=Number(opt.value);opt.textContent=titulo(ms,n)+(ms[n].nombre?' · '+ms[n].nombre:'')}};
+   if(sel)sel.onchange=()=>{
+    if(sel.value==='')delete ms[i].mismo;
+    else{
+     ms[i].mismo=Number(sel.value);
+     for(const m of ms)if(m.mismo===i)m.mismo=ms[i].mismo;
+    }
+    form()
+   };
    if(el.querySelector('[data-copy]'))el.querySelector('[data-copy]').onclick=()=>{
     const inp=el.querySelector('[data-k=apodo]');
     inp.value=ms[i].nombre||'';inp.oninput();inp.focus()
    };
-   if(ajustar&&ms.length>1)el.querySelector('[data-remove]').onclick=()=>{ms.splice(i,1);form()}
+   if(ajustar&&ms.length>1)el.querySelector('[data-remove]').onclick=()=>{ms.splice(i,1);for(const m of ms){if(m.mismo===i)delete m.mismo;else if(m.mismo>i)m.mismo--}form()}
   });
   if(q('#group'))q('#group').onchange=e=>{draft.grupo=e.target.value;form()};
   if(q('#shared'))bind(q('#shared'),draft);
-  btn('back',ask);
+  btn('back',ask);btn('modes',home);
+  for(const b of ['switch','switch2'])btn(b,()=>{draft.breve=!draft.breve;form()});
+  root.querySelectorAll('[data-regalo]').forEach(box=>box.onchange=()=>{
+   const r=Number(box.dataset.regalo);
+   for(const m of ms)if((m.ref||1)===r){if(box.checked)m.regaloId=r;else delete m.regaloId}
+   form()
+  });
   root.querySelectorAll('[data-mix]').forEach(el=>el.onclick=()=>{
    if(ajustarMixto(draft,Number(el.dataset.mix))){ajustar=false;form()}
   });

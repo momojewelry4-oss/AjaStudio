@@ -14,6 +14,21 @@ export function preguntas(m,regalo=false){
  return qs;
 }
 export function compartidas(d){
+ if(d.breve===true){
+  const lista=[];
+  const vistos=new Set();
+  for(const m of d.miembros){
+   if(!m.regaloId||vistos.has(m.regaloId))continue;
+   vistos.add(m.regaloId);
+   const r=String(m.regaloId),a='Referencia '+r+' · ';
+   lista.push(['de'+r,a+'¿De parte de quién?',24,'Ana','De parte de'],['para'+r,a+'¿Para quién?',40,'Vale','Para']);
+   if(!d.homenaje)lista.push(['ocasion'+r,a+'¿Qué ocasión celebramos?',30,'Cumpleaños','Ocasión']);
+   lista.push(['mensaje'+r,a+'Dedicatoria',60,'Un pedacito de casa.','Dedicatoria']);
+  }
+  return lista;
+ }
+ if(d.miembros.filter((m)=>m.mismo==null).length<2&&!d.sorpresa)return [];
+
  if(d.sorpresa===true){
   const regalo=[['de','¿De parte de quién va el regalo?',24,'Laura','De parte de'],['para','¿Para quién es?',24,'Valentina','Para']];
   if(!d.homenaje)regalo.push(['ocasion','¿Qué ocasión celebramos?',30,'Cumpleaños','Ocasión']);
@@ -58,14 +73,21 @@ export function normalizar(d){
  const miembros=[];
  for(const m of d.miembros){
   if(!['persona','peludito'].includes(m?.tipo)||typeof m.memoria!=='boolean')return null;
-  const values=respuestas(m,preguntas(m,d.sorpresa===true));
+  const regalo=d.breve===true&&Number.isInteger(m.regaloId)&&m.regaloId>0&&m.regaloId<=100?{regaloId:m.regaloId}:{};
+  if(m.mismo!=null){
+   const origen=miembros[m.mismo];
+   if(!Number.isInteger(m.mismo)||!origen||origen.tipo!==m.tipo||origen.mismo!=null)return null;
+   const {regaloId:anterior,...base}=origen;
+   miembros.push({...base,...regalo,mismo:m.mismo});continue
+  }
+  const values=respuestas(m,preguntas(m,d.sorpresa===true||d.breve===true));
   if(!values)return null;
-  miembros.push({tipo:m.tipo,memoria:m.memoria,...values});
+  miembros.push({tipo:m.tipo,memoria:m.memoria,...regalo,...values});
  }
  if(d.homenaje!==miembros.some(m=>m.memoria))return null;
  const p=miembros.filter(m=>m.tipo==='persona').length;
  const grupo=p<2?'':d.grupo;
  if(p>=2&&!['Familia','Amistades','Grupo',...(p===2&&miembros.length===2?['Pareja']:[])].includes(grupo))return null;
- const extra=respuestas(d,compartidas({miembros,grupo,sorpresa:d.sorpresa,homenaje:d.homenaje}));
- return extra?{...(d.sorpresa===true?{sorpresa:true}:{}),homenaje:d.homenaje,miembros,grupo,...extra}:null;
+ const extra=respuestas(d,compartidas({miembros,grupo,breve:d.breve,sorpresa:d.sorpresa,homenaje:d.homenaje}));
+ return extra?{...(d.breve===true?{breve:true}:d.sorpresa===true?{sorpresa:true}:{}),homenaje:d.homenaje,miembros,grupo,...extra}:null;
 }

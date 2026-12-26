@@ -5,19 +5,35 @@ export function piezas(items){return items.reduce((s,p)=>s+cantidad(p),0)}
 export function tarjetas(job){
  const d=job.registro?.ficha, items=[{tipo:'Guía'}];
  if(d&&!d.omitir){
-  const nombres=d.miembros.map(m=>m.nombre+(m.memoria?' ✧':''));
-  const grupo=d.miembros.length>1;
-  const titulo=d.sorpresa?(d.homenaje?'Constancia de memoria':'Acta de regalo'):d.homenaje?'En memoria':grupo?(d.grupo==='Familia'||!d.grupo&&d.miembros.some(m=>m.tipo==='persona')?'Registro familiar':'Registro de '+(d.grupo||'peluditos').toLowerCase()):'Registro civil';
+  const principales=d.miembros.filter(m=>m.mismo==null);
+  const nombres=principales.map(m=>m.nombre+(m.memoria?' ✧':''));
+  const grupo=principales.length>1;
+  const titulo=d.breve?(d.homenaje?'En memoria':grupo&&d.grupo==='Familia'?'Registro familiar':'Registro mini'):d.sorpresa?(d.homenaje?'Constancia de memoria':'Acta de regalo'):d.homenaje?'En memoria':grupo?(d.grupo==='Familia'||!d.grupo&&d.miembros.some(m=>m.tipo==='persona')?'Registro familiar':'Registro de '+(d.grupo||'peluditos').toLowerCase()):'Registro civil';
   const filas=[];
   for(let i=0;i<nombres.length;i+=2)filas.push([i?'':grupo?'Integrantes':'Figura de',nombres.slice(i,i+2).join('  ·  ')]);
-  if(!grupo&&!d.sorpresa)filas.push(...preguntas(d.miembros[0]).slice(1).map(([k,,,,l])=>[l,d.miembros[0][k]]));
-  for(const [k,,,,l] of compartidas(d)){
+  if(!grupo&&!d.sorpresa&&!d.breve)filas.push(...preguntas(d.miembros[0]).slice(1).map(([k,,,,l])=>[l,d.miembros[0][k]]));
+  for(const [k,,,,l] of (d.breve?[]:compartidas(d))){
    let v=d[k];while(v.length>38){let n=v.lastIndexOf(' ',38);if(n<16)n=36;filas.push([l,v.slice(0,n)]);v=v.slice(n).trim()}filas.push([k==='mensaje'&&d[k]!==v?'':l,v])
+  }
+  if(d.breve){
+   const ids=new Set(d.miembros.map(m=>m.regaloId).filter(Boolean));
+   if(ids.size===1&&d.miembros.every(m=>m.regaloId))filas.length=0;
+   for(const r of ids){
+    const partes=d.miembros.flatMap((m,i)=>m.regaloId===r&&d.miembros.findIndex((a,k)=>a.regaloId===r&&(a.mismo??k)===(m.mismo??i))===i?[m.nombre]:[]);
+    const datos=[];
+    for(let i=0;i<partes.length;i+=2)datos.push([i?'':'Figura de',partes.slice(i,i+2).join(' · ')]);
+    for(const [k,,,,l] of compartidas({...d,miembros:[{regaloId:r}]})){
+     let v=d[k];
+     while(v.length>38){let n=v.lastIndexOf(' ',38);if(n<16)n=36;datos.push([l,v.slice(0,n)]);v=v.slice(n).trim()}
+     datos.push([d[k]===v?l:'',v])
+    }
+    while(datos.length)items.push({tipo:d.homenaje?'Constancia de memoria':'Acta de regalo',grande:true,filas:datos.splice(0,8)})
+   }
   }
   while(filas.length)items.push({tipo:titulo,grande:true,filas:filas.splice(0,8)});
   d.miembros.forEach((m,i)=>{
    items.push({tipo:'Identificación',i,m});
-   if(!d.sorpresa)items.push({tipo:'Ficha',i,m,filas:preguntas(m).slice(2).map(([k,,,,l])=>[l,m[k]])})
+   if(!d.sorpresa&&!d.breve)items.push({tipo:'Ficha',i,m,filas:preguntas(m).slice(2).map(([k,,,,l])=>[l,m[k]])})
   });
   items.push({tipo:'Sobre'})
  }
@@ -88,7 +104,7 @@ async function hoja(job,partes,bond,num,total){
     txt((t.tipo==='Ficha'?'Ficha':'Identificación')+' · '+(m.memoria?'En memoria':m.tipo==='persona'?'Personita':'Peludito'),4,15,3.9,46,'Titulo');txt('N.º '+id,76,15,2.3,24,'Datos','#222','right');
     if(t.filas)t.filas.forEach(([k,v],i)=>{const y=20+i*(26/t.filas.length);txt(k,4,y,2.2,25);txt(v,30,y,3.9,46,'Mano');linea(4,y+1,72)});
     else{
-     const filas=d.sorpresa?[['Figura de',m.nombre],['De parte de',d.de],['Para',d.para]]:[['Nombre',m.nombre],['Apodo',m.apodo],['Miniaturización',job.fecha]];
+     const filas=d.breve?(m.regaloId?[['Figura de',m.nombre],['De parte de',d['de'+m.regaloId]],['Para',d['para'+m.regaloId]]]:[['Nombre',m.nombre],['Figura',m.tipo==='persona'?'Personita':'Peludito'],['Miniaturización',job.fecha]]):d.sorpresa?[['Figura de',m.nombre],['De parte de',d.de],['Para',d.para]]:[['Nombre',m.nombre],['Apodo',m.apodo],['Miniaturización',job.fecha]];
      filas.forEach(([k,v],i)=>{txt(k,4,22+i*8,2.5,21);txt(v,26,22+i*8,5.1,49,'Mano');linea(4,23+i*8,72)});
      txt(m.memoria?'Siempre en nuestra memoria':'Los tuyos, en mini.',4,45,3,43,'Titulo');txt(job.cm[t.i]?'Estatura   '+job.cm[t.i]+' cm':'Estatura   ______ cm',76,45,2.6,27,'Datos','#222','right')
     }

@@ -38,7 +38,7 @@ function bloque(nombre,qs){
 export function partes(d,regalo){
  const secciones=d.miembros.map((m,i)=>{
   const nombre=titulo(d.miembros,i)+(m.memoria?' · En su memoria':'');
-  return [nombre,bloque(nombre,regalo?[['nombre','¿Qué nombre o apodo ponemos para '+(m.tipo==='persona'?'esta persona':'este peludito')+'?',20,m.tipo==='persona'?'Santi':'Bruno']]:preguntas(m))];
+  return [nombre,bloque(nombre,regalo||d.breve?[['nombre','¿Qué nombre o apodo ponemos para '+(m.tipo==='persona'?'esta persona':'este peludito')+'?',20,m.tipo==='persona'?'Santi':'Bruno']]:preguntas(m))];
  });
  const comunes=regalo?[
  ['de','¿De parte de quién va el regalo?',24,'Laura'],
@@ -47,6 +47,6 @@ export function partes(d,regalo){
  ['mensaje','¿Qué dedicatoria cortica te gustaría incluir?',60,d.homenaje?'Para recordar todos esos paseos juntos.':'Para que lleves contigo un pedacito de casa.']
  ]:compartidas(d);
  if(comunes.length)secciones.push([regalo?'Dedicatoria':'Datos compartidos',bloque(regalo?'Para tu regalo':'Para compartir',comunes)]);
- const inicio=regalo?'Para preparar tu regalo sorpresa, ¿me ayudas con estos datos? Puedes usar nombres o apodos. 🧡':'Para personalizar tus tarjeticas, ¿me ayudas con estas preguntas? Puedes responder con frases corticas. 🧡';
- return [['Todas las preguntas',inicio+'\n\n'+secciones.map(x=>x[1]).join('\n\n')],...secciones];
+ const inicio=d.breve?'¿Me compartes el nombre o apodo de cada figura?':regalo?'Para preparar tu regalo sorpresa, ¿me ayudas con estos datos? Puedes usar nombres o apodos. 🧡':'Para personalizar tus tarjeticas, ¿me ayudas con estas preguntas? Puedes responder con frases corticas. 🧡';
+ return [['Todas las preguntas',inicio+(d.miembros.length>1?' Si se repite una persona o un peludito, indícame cuál y responde una sola vez.':'')+'\n\n'+secciones.map(x=>x[1]).join('\n\n')],...secciones];
 }
