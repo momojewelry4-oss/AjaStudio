@@ -1,3 +1,5 @@
+import {oferta} from './volumen.mjs';
+import {usarVolumen} from './usarVolumen';
 import {preparar,resumen as resumenFichas} from './integrantes.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { imagenUrl } from './imagenes';
@@ -51,6 +53,7 @@ const opcionesPersonas = ['Individual', 'Parejitas'];
 const TALLAS_PERSONA = [
   { letra: 'S', cm: 7.5 },
   { letra: 'M', cm: 9 },
+  { letra: 'L', cm: 12 },
 ];
 
 // Sellado de la figura (sin costo adicional en ninguno de los dos)
@@ -103,6 +106,7 @@ const PRECIO_LLAVERO_ACCESORIO = PRECIO_LLAVERO_ACCESORIO_ACTUAL;
 // ═════════════════════════════════════════════════════════════
 const PRECIO_MASCOTA_POR_TALLA = {
   7.5: ajustar(PRECIOS_BASE.mascotaAdicionalS), // talla S
+  12: ajustar(50000),
   9: ajustar(PRECIOS_BASE.mascotaAdicionalM), // talla M
 };
 
@@ -137,7 +141,7 @@ const precioCreacion = (cm, cantidad) =>
   (cantidad % 2) * precioIndividual(cm);
 
 // ¿Este tipo de figura deja escoger los cm libremente?
-// Personas: solo tallas S y M. Personalizados y mascotas realistas: cm libres.
+// Personas: tallas S, M y L. Personalizados y mascotas realistas: cm libres.
 const esMedidaLibre = (tipo, subcategoria) =>
   tipo === 'personalizada' || (tipo === 'mascotas' && subcategoria === 'Realistas');
 
@@ -565,7 +569,7 @@ function Cotizador({
   const cmValido = Number.isFinite(cm) && cm >= CM_MIN && cm <= CM_MAX;
 
   // ¿La figura es muy grande para ser llavero? (más de 9 cm)
-  const tamanoGrande = medidaLibre && Number.isFinite(cm) && cm > LLAVERO_CM_MAX;
+  const tamanoGrande = (tipo==='personas'||medidaLibre) && Number.isFinite(cm) && cm > LLAVERO_CM_MAX;
 
   // Si cambian a un tamaño grande, se quita la opción de figura-llavero
   useEffect(() => {
@@ -798,13 +802,17 @@ function Cotizador({
   );
 
   // El descuento afecta únicamente los productos. El mínimo de envío gratis
-  // se evalúa DESPUÉS del descuento, sin sumar el costo del propio envío.
-  const valorDescuento = descuentoActivo
+  // se evalúa antes del descuento por volumen, sin sumar el costo del propio envío.
+  const cupon = descuentoActivo
     ? Math.round((totalConocido * PORCENTAJE_DESCUENTO) / 100)
     : 0;
+  const tarifasVol=usarVolumen();
+  const vol=oferta(carrito,tarifasVol.tasas,cupon);
+  const valorDescuento=vol.descuento;
+  const baseEnvio=totalConocido-(vol.usa?0:cupon);
   const subtotalNeto = totalConocido - valorDescuento;
   const municipioSeleccionado = obtenerMunicipio(envio.departamento, envio.codigoMunicipio);
-  const resultadoEnvio = calcularEnvio(envio, subtotalNeto);
+  const resultadoEnvio = calcularEnvio(envio, baseEnvio);
   const costoEnvio = resultadoEnvio?.costo ?? null;
   const totalFinal = costoEnvio === null ? null : subtotalNeto + costoEnvio;
   const anticipo = totalFinal === null ? null : Math.ceil(totalFinal / 2);
@@ -1039,10 +1047,10 @@ function Cotizador({
 
   function construirMensaje(fotosPorProducto = {}, comprobanteUrl = '', idPedido = '') {
     // Líneas del descuento (solo si hay código aplicado)
-    const bloqueDescuento = descuentoActivo
+    const bloqueDescuento = valorDescuento>0
       ? [
           `🏷️ *Subtotal productos:* ${dinero(totalConocido)}`,
-          `🎟️ *Código ${CODIGO_DESCUENTO.trim().toUpperCase()} (-${PORCENTAJE_DESCUENTO} %):* -${dinero(valorDescuento)}`,
+          vol.usa?`Descuento por cantidad (-${vol.porcentaje} %): -${dinero(valorDescuento)}`:`🎟️ *Código ${CODIGO_DESCUENTO.trim().toUpperCase()} (-${PORCENTAJE_DESCUENTO} %):* -${dinero(valorDescuento)}`,
         ]
       : [`🏷️ *Subtotal productos:* ${dinero(totalConocido)}`];
 
@@ -1159,8 +1167,8 @@ function Cotizador({
     await guardarPedido({
       idPedido,
       subtotal: totalConocido,
-      codigoDescuento: descuentoActivo ? CODIGO_DESCUENTO.trim().toUpperCase() : '',
-      porcentajeDescuento: descuentoActivo ? PORCENTAJE_DESCUENTO : 0,
+      codigoDescuento: descuentoActivo && !vol.usa ? CODIGO_DESCUENTO.trim().toUpperCase() : '',
+      porcentajeDescuento: vol.usa ? vol.porcentaje : descuentoActivo ? PORCENTAJE_DESCUENTO : 0,
       descuento: valorDescuento,
       subtotalNeto,
       costoEnvio,
@@ -1334,15 +1342,17 @@ function Cotizador({
               </div>
             )}
 
+            {tipo==='personas'&&subcategoria==='Parejitas'&&<div className="aj-encargo-especial"><strong>Dos personas, una sola pieza</strong><p>Las dos van siempre unidas en la pose elegida. Como llavero comparten una argolla y, si eliges base, van juntas sobre la misma base. Para recibirlas separadas, elige Individual y dos unidades.</p></div>}
+            {tipo==='personas'&&cm===12&&<p className="flujo-nota">Talla L · 12 cm. Solo decorativa. El llavero admite hasta 9 cm.</p>}
             {tipo==='personalizada'&&<div className="aj-encargo-especial">
-              <strong>¿Tienes otra idea en mente?</strong>
-              <p>Cuéntanos si quieres una composición, personaje o diseño diferente a las opciones de aquí.</p>
+              <strong>Una composición unida por cada diseño</strong>
+              <p>La cantidad indica cuántas personas van juntas en una pieza. Para piezas separadas, agrega cada diseño al carrito por separado.</p>
               <a href="https://wa.me/573202651103?text=Hola%2C%20Aj%C3%A1%20Studio.%20Quiero%20cotizar%20una%20creaci%C3%B3n%20diferente." target="_blank" rel="noopener noreferrer">Quiero algo diferente · WhatsApp ↗</a>
             </div>}
 
             {/* TAMAÑO */}
             {tipo === 'personas' ? (
-              // Personas: solo talla S o M
+              // Personas: tallas S, M y L
               <label>
                 Talla
 
@@ -1421,7 +1431,7 @@ function Cotizador({
             <label>
               {tipo === 'personas' && subcategoria === 'Parejitas'
                 ? 'Cantidad de parejitas'
-                : 'Cantidad de figuras'}
+                : tipo==='personalizada'?'Personas en la misma pieza':'Cantidad de figuras'}
 
               <select
                 value={cantidad}
@@ -1429,7 +1439,7 @@ function Cotizador({
               >
                 {[1, 2, 3, 4, 5].map((n) => (
                   <option key={n} value={n}>
-                    {n} {unidadTexto(tipo, subcategoria, n)}
+                    {n} {unidadTexto(tipo, subcategoria, n)}{tipo==='personas'&&subcategoria==='Parejitas'?' · '+(2*n)+' personas':''}
                   </option>
                 ))}
               </select>
@@ -1475,9 +1485,9 @@ function Cotizador({
 
           <p className="tabla-precios">
             {tipo === 'personas' && subcategoria === 'Parejitas' &&
-              `Parejita talla S (${TALLAS_PERSONA[0].cm} cm): ${dinero(precioPareja(TALLAS_PERSONA[0].cm))} · talla M (${TALLAS_PERSONA[1].cm} cm): ${dinero(precioPareja(TALLAS_PERSONA[1].cm))}. ¿Quieres otro tamaño? Cotízalo en Personalizados. `}
+              `Parejita talla S (${TALLAS_PERSONA[0].cm} cm): ${dinero(precioPareja(TALLAS_PERSONA[0].cm))} · talla M (${TALLAS_PERSONA[1].cm} cm): ${dinero(precioPareja(TALLAS_PERSONA[1].cm))} · talla L (12 cm): ${dinero(precioPareja(12))}. ¿Quieres otro tamaño? Cotízalo en Personalizados. `}
             {tipo === 'personas' && subcategoria === 'Individual' &&
-              `Talla S (${TALLAS_PERSONA[0].cm} cm): ${dinero(precioIndividual(TALLAS_PERSONA[0].cm))} · talla M (${TALLAS_PERSONA[1].cm} cm): ${dinero(precioIndividual(TALLAS_PERSONA[1].cm))}. ¿Quieres otro tamaño? Cotízalo en Personalizados. `}
+              `Talla S (${TALLAS_PERSONA[0].cm} cm): ${dinero(precioIndividual(TALLAS_PERSONA[0].cm))} · talla M (${TALLAS_PERSONA[1].cm} cm): ${dinero(precioIndividual(TALLAS_PERSONA[1].cm))} · talla L (12 cm): ${dinero(precioIndividual(12))}. ¿Quieres otro tamaño? Cotízalo en Personalizados. `}
             {tipo === 'mascotas' && subcategoria === 'Realistas' &&
               `Realista de 5 cm: ${dinero(precioIndividual(5))} · de 6.5 cm: ${dinero(precioIndividual(6.5))}. El precio se ajusta según el tamaño. `}
             {tipo === 'personalizada' &&
@@ -1989,6 +1999,11 @@ function Cotizador({
           <span className="eyebrow">TU PEDIDO</span>
 
           <h3>Mi carrito <span>({carrito.length})</span></h3>
+          {carrito.length>0&&paso==='carrito'&&<div className="aj-encargo-especial"><strong>{vol.piezas} {vol.piezas===1?'pieza independiente':'piezas independientes'}</strong>
+          <p>{tarifasVol.tasas.map((t,i)=>(i+2)+(i===3?'+':'')+' piezas · '+t+' %').join('  /  ')}</p>
+          {vol.siguiente&&!descuentoActivo&&<p>Agrega {vol.siguiente.faltan} {vol.siguiente.faltan===1?'pieza más':'piezas más'} para obtener el {vol.siguiente.tasa} %.</p>}
+          <small>Aplica al precio de las figuras. Accesorios, peluditos adicionales y envío quedan aparte. Si tienes código, aplicamos el mayor descuento. El descuento por cantidad conserva tu beneficio de envío.</small>
+          {tarifasVol.error&&<p role="alert">Porcentajes estimados. Revisa el total verificado antes de pagar.</p>}</div>}
           {fichasCarrito&&<p className="flujo-nota">Para tus tarjetas · {resumenFichas(fichasCarrito.miembros)}</p>}
           {paso==='carrito'&&carrito.some(p=>p.tipo==='personalizada')&&tipo!=='mascotas'&&etapa===0&&<button type="button" className="aj-outline" onClick={()=>{cambiarTipo('mascotas');setCantidad(1);moverEtapa(0)}}>Cotizar un peludito aparte para este pedido</button>}
           {!carritoListo && <p role="status">Recuperando carrito guardado…</p>}
@@ -2025,6 +2040,7 @@ function Cotizador({
                     )}
                   </div>
 
+                  {producto.subcategoria==='Parejitas'&&<small>{producto.cantidad*2} personas · {producto.cantidad} {producto.cantidad===1?'pareja unida':'parejas unidas'} · {producto.figuraLlavero?'una argolla por pareja':producto.base?'una base por pareja':'sin base'}</small>}
                   <div className="carrito-linea carrito-item-resumen">
                     <span>{producto.medida} · {producto.cantidad} {unidadTexto(producto.tipo, producto.subcategoria, producto.cantidad)}</span>
                     <strong>{producto.precioFigura===null?'Por cotizar':dinero(producto.precioFigura+producto.precioMascota+producto.precioLlaveros+producto.precioFiguraLlavero)}</strong>
@@ -2163,7 +2179,7 @@ function Cotizador({
               {descuentoActivo ? (
                 <div className="descuento-aplicado">
                   <span>
-                    🎟️ Código {CODIGO_DESCUENTO.trim().toUpperCase()} aplicado (-{PORCENTAJE_DESCUENTO} %)
+                    {vol.usa?"Tu descuento por cantidad es mayor. Conservamos ese beneficio.":"Código aplicado · "+PORCENTAJE_DESCUENTO+" %"}
                   </span>
                   <button type="button" onClick={quitarCodigo}>
                     Quitar
@@ -2202,7 +2218,7 @@ function Cotizador({
                 </details>
               )}
 
-              {descuentoActivo && mensajeCodigo && (
+              {descuentoActivo && !vol.usa && mensajeCodigo && (
                 <p className="descuento-mensaje ok" role="status">
                   {mensajeCodigo}
                 </p>
@@ -2271,7 +2287,7 @@ function Cotizador({
                       ? <p>¡Tu pedido tiene envío gratis!</p>
                       : <p>Te faltan {dinero(resultadoEnvio.faltante)} en productos para el envío gratis.</p>
                   )}
-                  {(resultadoEnvio.zona===2 || resultadoEnvio.zona===3) && <div className="aj-envio-progress" role="progressbar" aria-label="Progreso para envío gratis" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(100*subtotalNeto/resultadoEnvio.minimoGratis))}><span style={{width:`${Math.min(100,100*subtotalNeto/resultadoEnvio.minimoGratis)}%`}}/></div>}
+                  {(resultadoEnvio.zona===2 || resultadoEnvio.zona===3) && <div className="aj-envio-progress" role="progressbar" aria-label="Progreso para envío gratis" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100,Math.round(100*baseEnvio/resultadoEnvio.minimoGratis))}><span style={{width:`${Math.min(100,100*baseEnvio/resultadoEnvio.minimoGratis)}%`}}/></div>}
                   {carritoTieneCotizacion && <p>Valor provisional hasta confirmar el precio de todas las figuras.</p>}
                 </div>
               )}
@@ -2283,7 +2299,7 @@ function Cotizador({
                   <li>Difícil acceso: {dinero(TARIFAS[3].tarifa)}; gratis en compras superiores a {dinero(TARIFAS[3].minimoGratis - 1)}.</li>
                   <li>Veredas y zonas rurales especiales: {dinero(TARIFAS[4].tarifa)}, sin envío gratis.</li>
                 </ul>
-                <p>Los mínimos de compra se calculan después de aplicar los descuentos.</p>
+                <p>El descuento por cantidad conserva el envío gratis. Si se aplica un cupón, el mínimo se calcula después del cupón.</p>
               </details>
               <p className="envio-cobertura">Despachamos desde Bogotá. Envíos sujetos a cobertura de la transportadora; destinos especiales se confirman por WhatsApp.</p>
             </div>
@@ -2303,9 +2319,9 @@ function Cotizador({
                 <span>Subtotal de productos</span>
                 <strong>{dinero(totalConocido)}</strong>
               </div>
-              {descuentoActivo && (
+              {valorDescuento>0 && (
                 <div className="carrito-descuento">
-                  <span>Descuento ({PORCENTAJE_DESCUENTO} %)</span>
+                  <span>{vol.usa?`Por cantidad (${vol.porcentaje} %)`:`Por código (${PORCENTAJE_DESCUENTO} %)`}</span>
                   <strong>-{dinero(valorDescuento)}</strong>
                 </div>
               )}

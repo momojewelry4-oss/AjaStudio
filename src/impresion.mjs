@@ -59,13 +59,7 @@ export function hojas(d){
  return pages;
 }
 export function imprimir(root,d,r,editable,marcar){
- const panel=document.createElement('details');
- panel.innerHTML='<summary>Vista privada de impresión</summary><p>Carta al 100 %. Las líneas quedan libres para escribir a mano.</p><button id="print">Imprimir en blanco o guardar PDF</button>'+(editable&&!r.impresa?'<button id="done">Marcar como impresa</button>':'')+'<section>'+hojas(d).join('')+'</section>';
- root.append(panel);
- if(panel.querySelector('#done'))panel.querySelector('#done').onclick=marcar;
- panel.querySelector('#print').onclick=()=>{
-  const f=document.createElement('iframe');f.style.cssText='position:fixed;width:1px;height:1px;bottom:0;right:0;border:0';
-  f.onload=()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),120000)};
-  f.srcdoc='<!doctype html><meta charset="utf-8"><title>Ajá</title><style>@page{size:letter;margin:0}html,body{margin:0;padding:0}body>svg{display:block;break-after:page}body>svg:last-child{break-after:auto}</style>'+hojas(d).join('');document.body.append(f)
- };
+ if(editable&&!r.impresa){
+ const b=document.createElement('button');b.textContent='Marcar como impresa';b.onclick=marcar;root.append(b)
+ }
 }

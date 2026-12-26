@@ -38,17 +38,19 @@ strong{color:#733c43}small{display:block;font-size:13px}article p{margin:5px 0 1
  function home(){
   const d=r?.ficha;
   let html='';
-  if(!d)html='<h2>¿Personalizamos tus tarjetas?</h2><p>'+(plantilla?'<strong>'+resumen(plantilla.miembros)+'</strong><br>':'')+'Completa los datos de tu pedido. Con tus respuestas haremos un registro y una identificación con su ficha de datos por integrante. En Ajá escribiremos sus tarjetas a mano.</p><p>Si prefieres continuar sin tarjetas, recibirás tu figura con su empaque y su guía de cuidado.</p>';
+  if(!d)html='<h2>¿Personalizamos tus tarjetas?</h2><p>'+(plantilla?'<strong>'+resumen(plantilla.miembros)+'</strong><br>':'')+'Completa los datos de tu pedido. Con tus respuestas haremos un registro y una identificación con su ficha de datos por integrante. ¿Es un regalo y no conoces todos los detalles? Elige la versión corta.</p><p>Si prefieres continuar sin tarjetas, recibirás tu figura con su empaque y su guía de cuidado.</p>';
   else if(taller){
    const lista=(obj,qs)=>qs.map(([k,,,,l])=>'<div><strong>'+esc(l)+'</strong> · '+esc(obj[k]||'')+'</div>').join('');
-   html='<h2>Datos para escribir a mano</h2>'+(d.omitir?'<p>Solo figura, empaque y guía.</p>':
-   '<p>'+esc(d.grupo||'Registro')+'</p>'+lista(d,compartidas(d))+d.miembros.map((m,i)=>'<article><strong>'+esc(titulo(d.miembros,i))+(m.memoria?' · En su memoria':'')+'</strong>'+lista(m,preguntas(m))+'</article>').join('')+'<p>Completa en el taller el número de registro, la fecha de miniaturización y la altura de cada mini. Usa el mismo número en su ficha.</p>')+'<p>'+(r.impresa?'Impresión registrada.':'Pendiente de impresión.')+'</p>';
+   html='<h2>Datos de las tarjetas</h2>'+(d.omitir?'<p>Solo figura, empaque y guía.</p>':
+   '<p>'+esc(d.grupo||'Registro')+'</p>'+lista(d,compartidas(d))+d.miembros.map((m,i)=>'<article><strong>'+esc(titulo(d.miembros,i))+(m.memoria?' · En su memoria':'')+'</strong>'+lista(m,preguntas(m,d.sorpresa))+'</article>').join('')+'<p>Revisa la fecha y las medidas en el centro de impresión.</p>')+'<p>'+(r.impresa?'Impresión registrada.':'Pendiente de impresión.')+'</p>';
   }else{
-   html='<h2>¡Listo! Gracias por elegir Ajá.</h2><p>'+(d.omitir?'Tu pedido irá con empaque y guía de cuidado, sin tarjetas personalizadas.':'Guardamos tus respuestas. Escribiremos tus tarjetas a mano en el taller.')+'</p>'+contacto(referencia);
+   html='<h2>¡Listo! Gracias por elegir Ajá.</h2><p>'+(d.omitir?'Tu pedido irá con empaque y guía de cuidado, sin tarjetas personalizadas.':'Guardamos tus respuestas. Prepararemos tus tarjetas en el taller.')+'</p>'+contacto(referencia);
   }
   if(editable)html+='<div><button id="yes">'+(d&&!d.omitir?'Editar respuestas':'Sí, personalizar')+'</button>'+(d?.omitir?'':'<button id="no">'+(d?'Quitar personalización':'Continuar sin tarjetas')+'</button>')+'</div>';
   else if(!d||taller)html+='<p>La edición está cerrada.</p>';
+  if(editable)html+='<button id="short">'+(d?.sorpresa?'Cambiar a versión completa':'Regalo sorpresa · versión corta')+'</button>';
   view(html);
+  if(q('#short'))btn('short',()=>{ajustar=false;draft=structuredClone(d?.miembros?d:plantilla||{miembros:[{tipo:'persona',memoria:false}],grupo:''});draft.sorpresa=!d?.sorpresa;ask()});
   if(taller&&d)imprimir(root,d,r,editable,()=>run('imprimir'));
   if(q('#yes'))btn('yes',()=>{ajustar=false;draft=JSON.parse(JSON.stringify(d&&!d.omitir?d:plantilla||{miembros:[{tipo:'persona',memoria:false}],grupo:''}));ask()});
   if(q('#no'))btn('no',()=>{if(!d||confirm('¿Retirar los datos personalizados del pedido?'))run('guardar',{omitir:true})});
@@ -70,16 +72,16 @@ strong{color:#733c43}small{display:block;font-size:13px}article p{margin:5px 0 1
   const opcionesMixtas=[1,2].filter(n=>p<=n&&ms.length-p<=1&&(p!==n||ms.length-p!==1));
   const cambios=ajustar?opcionesMixtas.map(n=>'<button type="button" data-mix="'+n+'">'+n+(n===1?' personita':' personitas')+' + 1 peludito</button>').join(''):'';
 
-  view('<form><h2>'+resumen(ms)+'</h2><p>'+(ms.length>1?'Un registro compartido y '+ms.length+' identificaciones.':'Un registro y una identificación.')+' Completa cada ficha para que podamos escribirla a mano.</p>'+
+  view('<form><h2>'+resumen(ms)+'</h2><p>'+(ms.length>1?'Un registro compartido y '+ms.length+' identificaciones.':'Un registro y una identificación.')+' Todos los campos de esta versión son obligatorios.</p>'+
    '<button type="button" id="adjust">'+(ajustar?'Listo, continuar':'Corregir integrantes')+'</button>'+
    cambios+ (taller?'<button type="button" id="wa">Copiar preguntas para WhatsApp</button><div id="copied" role="status"></div>':'')+
    (draft.homenaje&&ms.length>1?'<p>Marca «En su memoria» solo para quienes quieras homenajear.</p>':'')+
    ms.map((m,i)=>'<fieldset class="'+(m.tipo==='peludito'?'pet':'')+'"><legend>'+titulo(ms,i)+'</legend>'+(ajustar?'<select aria-label="Tipo de integrante" data-k="tipo"><option value="persona">Persona</option><option value="peludito" '+(m.tipo==='peludito'?'selected':'')+'>Peludito</option></select>':'')+
    (draft.homenaje&&ms.length>1?'<label><input type="checkbox" data-k="memoria" '+(m.memoria?'checked':'')+'> En su memoria</label>':'')+
-   preguntas(m).map(spec=>field(m,spec)).join('')+
+   preguntas(m,draft.sorpresa).map(spec=>field(m,spec)).join('')+
    (ajustar&&ms.length>1?'<button type="button" data-remove>Quitar integrante</button>':'')+'</fieldset>').join('')+
    (ajustar?'<button type="button" id="person">+ Persona</button><button type="button" id="pet">+ Peludito</button>':'')+
-   (ms.length>1?'<article id="shared"><strong>'+(mixto&&(p===1||draft.grupo==='Familia')?'Registro familiar':'Un solo registro para todos')+'</strong>'+
+   (draft.sorpresa||ms.length>1?'<article id="shared"><strong>'+(draft.sorpresa?'Datos del regalo':mixto&&(p===1||draft.grupo==='Familia')?'Registro familiar':'Un solo registro para todos')+'</strong>'+
    (p>=2?'<label>Registro compartido <select required id="group">'+opts.map(g=>'<option '+(g===draft.grupo?'selected':'')+'>'+g+'</option>').join('')+'</select></label>':'')+
    (p<2||draft.grupo?info.map(spec=>field(draft,spec)).join(''):'')+'</article>':'')+
    '<div><button type="submit">'+(taller?'Guardar cambios':'Guardar y finalizar')+'</button><button type="button" id="back">Volver</button></div></form>');
@@ -97,10 +99,10 @@ strong{color:#733c43}small{display:block;font-size:13px}article p{margin:5px 0 1
     e.setCustomValidity('');
    })
   }
-  function questionsKeys(m){return preguntas(m).map(q=>q[0])}
+  function questionsKeys(m){return preguntas(m,draft.sorpresa).map(q=>q[0])}
   root.querySelectorAll('fieldset').forEach((el,i)=>{
    bind(el,ms[i]);
-   el.querySelector('[data-copy]').onclick=()=>{
+   if(el.querySelector('[data-copy]'))el.querySelector('[data-copy]').onclick=()=>{
     const inp=el.querySelector('[data-k=apodo]');
     inp.value=ms[i].nombre||'';inp.oninput();inp.focus()
    };

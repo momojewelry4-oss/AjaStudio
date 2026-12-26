@@ -26,10 +26,10 @@ export function titulo(ms,i){
 }
 export function mensaje(d){
  const bloque=(nombre,qs)=>'*'+nombre+'*\n'+qs.map(([,l,,ej],i)=>(i+1)+'. '+l+'\nEj. '+ej).join('\n');
- const partes=d.miembros.map((m,i)=>bloque(titulo(d.miembros,i)+(m.memoria?' · En su memoria':''),preguntas(m)));
+ const partes=d.miembros.map((m,i)=>bloque(titulo(d.miembros,i)+(m.memoria?' · En su memoria':''),preguntas(m,d.sorpresa)));
  const comunes=compartidas(d);
  if(comunes.length)partes.push(bloque('Para compartir',comunes));
- return '¡Hola! 🧡 Para escribir tus tarjeticas a mano, ¿me ayudas con estas preguntas? Puedes responder en orden y con frases corticas.\n\n'+partes.join('\n\n');
+ return '¡Hola! 🧡 Para personalizar tus tarjeticas, ¿me ayudas con estas preguntas? Puedes responder en orden y con frases corticas.\n\n'+partes.join('\n\n');
 }
 
 export function resumen(ms){

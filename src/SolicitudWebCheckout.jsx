@@ -92,7 +92,7 @@ export default function SolicitudWebCheckout({carrito,envio,descuento,fecha,porC
  }
  if(done)return <SolicitudRecibida data={done}/>;
  return <div className="aj-checkout-test"><h4>Confirma los datos de tu encargo</h4><p className="flujo-nota">Completa tus datos y elige si quieres pagar el 50 % o el total.</p>
- {quote&&<div className="carrito-resumen"><p>Productos: {dinero(quote.subtotal_cop)}</p>{quote.descuento_cop>0&&<p>Descuento: −{dinero(quote.descuento_cop)}</p>}<p>Envío · Zona {quote.zona}: {quote.envio_cop?dinero(quote.envio_cop):'Gratis'}</p><div className="carrito-total-final"><span>Total verificado</span><strong>{dinero(quote.total_cop)}</strong></div><small>{quote.municipio}, {quote.departamento}</small></div>}
+ {quote&&<div className="carrito-resumen"><p>Productos: {dinero(quote.subtotal_cop)}</p>{quote.descuento_cop>0&&<p>{quote.descuento_cantidad_cop?'Descuento por cantidad':'Descuento por código'}: −{dinero(quote.descuento_cop)}</p>}<p>Envío · Zona {quote.zona}: {quote.envio_cop?dinero(quote.envio_cop):'Gratis'}</p><div className="carrito-total-final"><span>Total verificado</span><strong>{dinero(quote.total_cop)}</strong></div><small>{quote.municipio}, {quote.departamento}</small></div>}
  {!valid&&<p role="alert">Admitimos hasta ocho diseños distintos por pedido. Adjunta de una a cuatro fotos por diseño, con un máximo de ocho fotos y 24 accesorios en total. Solo JPG, PNG o WebP.</p>}
  {fechaTentativa&&<p role="status" className="pedido-estado">Intentaremos tenerlo para la fecha que elegiste. Si no alcanzamos, se mantiene la fecha estimada de preparación. El envío toma tiempo adicional.</p>}
  {quote&&!directo&&<p className="pedido-estado">Falta el precio de la figura o del envío. Vuelve al carrito para revisar los valores.</p>}

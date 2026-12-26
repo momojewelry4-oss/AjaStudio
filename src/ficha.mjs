@@ -1,4 +1,5 @@
-export function preguntas(m){
+export function preguntas(m,regalo=false){
+ if(regalo)return [['nombre','Figura de (nombre o apodo)',20,m.tipo==='persona'?'Santi':'Bruno','Figura de']];
  const pet=m.tipo==='peludito',h=m.memoria;
  const qs=[
  ['nombre',pet?'Nombre del peludito':'Nombre de la persona',20,pet?'Mila':'Ana','Nombre'],
@@ -13,6 +14,12 @@ export function preguntas(m){
  return qs;
 }
 export function compartidas(d){
+ if(d.sorpresa===true){
+  const regalo=[['de','¿De parte de quién va el regalo?',24,'Laura','De parte de'],['para','¿Para quién es?',24,'Valentina','Para']];
+  if(!d.homenaje)regalo.push(['ocasion','¿Qué ocasión celebramos?',30,'Cumpleaños','Ocasión']);
+  regalo.push(['mensaje','Una dedicatoria cortica',60,'Para que lleves contigo un pedacito de casa.','Dedicatoria']);
+  return regalo;
+ }
  const p=d.miembros.filter(m=>m.tipo==='persona').length;
  if(d.miembros.length<2)return [];
  const h=d.homenaje;
@@ -51,7 +58,7 @@ export function normalizar(d){
  const miembros=[];
  for(const m of d.miembros){
   if(!['persona','peludito'].includes(m?.tipo)||typeof m.memoria!=='boolean')return null;
-  const values=respuestas(m,preguntas(m));
+  const values=respuestas(m,preguntas(m,d.sorpresa===true));
   if(!values)return null;
   miembros.push({tipo:m.tipo,memoria:m.memoria,...values});
  }
@@ -59,6 +66,6 @@ export function normalizar(d){
  const p=miembros.filter(m=>m.tipo==='persona').length;
  const grupo=p<2?'':d.grupo;
  if(p>=2&&!['Familia','Amistades','Grupo',...(p===2&&miembros.length===2?['Pareja']:[])].includes(grupo))return null;
- const extra=respuestas(d,compartidas({miembros,grupo,homenaje:d.homenaje}));
- return extra?{homenaje:d.homenaje,miembros,grupo,...extra}:null;
+ const extra=respuestas(d,compartidas({miembros,grupo,sorpresa:d.sorpresa,homenaje:d.homenaje}));
+ return extra?{...(d.sorpresa===true?{sorpresa:true}:{}),homenaje:d.homenaje,miembros,grupo,...extra}:null;
 }

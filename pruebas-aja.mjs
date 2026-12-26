@@ -90,3 +90,26 @@ const manual=preparar([par]);manual.miembros[0].nombre='Paula';
 assert.ok(ajustarMixto(manual,2));assert.equal(manual.miembros[0].nombre,'Paula');
 assert.equal(resumen(manual.miembros),'2 personitas + 1 peludito');
 console.log('Registros familiares mixtos, identificaciones y oficios OK');
+
+import {BASE,oferta} from './src/volumen.mjs';
+import {piezas,tarjetas,paginas} from './src/admin/documentos.mjs';
+{
+ const j={registro:{ficha:sample('ppa','Familia')},fotos:[{img:true}]};
+ const rows=[{linea:'personas',estilo:'Parejita L',cantidad:1,precio:200000},{linea:'mascotas',estilo:'Peludito adicional',cantidad:1,precio:50000}];
+ assert.equal(piezas(rows),1);
+ assert.equal(piezas([{linea:'personalizada',cantidad:3}]),1);
+ assert.equal(piezas([{linea:'personas',cantidad:3}]),3);
+ assert.equal(tarjetas(j).filter(t=>t.tipo==='Identificación').length,3);
+ assert.equal(tarjetas(j).filter(t=>t.grande).length,1);
+ assert.equal(paginas(j,true).length,1);
+ assert.deepEqual(paginas(j,false).flat().find(([t])=>t.foto).slice(3),[84.2,112.2]);
+ for(const n of [1,2,3,4,5,8]){
+ const v=oferta([{cantidad:n,precio:75000}],BASE);
+ assert.equal(v.automatico,75000*n*([0,0,3,5,7,10][Math.min(5,n)])/100)
+ }
+ assert.equal(oferta([...rows,rows[0]],BASE).automatico,12000);
+ assert.equal(oferta([...rows,rows[0]],BASE,20000).descuento,20000);
+ const s={sorpresa:true,miembros:[{tipo:'persona',memoria:false,nombre:'Santi'}],grupo:'',homenaje:false,de:'Ana',para:'Vale',mensaje:'Te quiero',ocasion:'Navidad'};
+ assert.deepEqual(normalizar(s),s);assert.equal(normalizar({...s,para:''}),null);
+ console.log('Regalo, descuentos, piezas y papel OK')
+}
